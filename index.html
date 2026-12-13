@@ -408,6 +408,7 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
     <div id="logoMini">ПОДЪЕЗДНЫЙ<br>ДОЗОР<small>ЛАВКА №2 · ПОСТ №1</small></div>
     <div id="dayPill">МЕНЮ</div>
     <button class="ibtn" id="btnSound" aria-label="Звук"></button>
+    <button class="ibtn" id="btnHaptic" aria-label="Вибрация"></button>
     <button class="ibtn hide" id="btnPause" aria-label="Пауза"></button>
   </header>
 
@@ -619,7 +620,8 @@ function playerName(){
   return LS.get('nick','')||'Гость с лавки';
 }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function haptic(kind){ try{ var t=tg(); if(!t||!t.HapticFeedback) return;
+var H = { on:LS.get('haptics',true) };
+function haptic(kind){ if(!H.on) return; try{ var t=tg(); if(!t||!t.HapticFeedback) return;
   if(kind==='ok') t.HapticFeedback.notificationOccurred('success');
   else if(kind==='bad') t.HapticFeedback.notificationOccurred('error');
   else t.HapticFeedback.impactOccurred('medium'); }catch(e){} }
@@ -651,6 +653,8 @@ var IC = {
   star:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/>',
   vial:'<path d="M9 2.5h6M10 2.5v4.5l-3.2 5.2V19a2.5 2.5 0 0 0 2.5 2.5h5.4A2.5 2.5 0 0 0 17.2 19v-6.8L14 7V2.5"/><path d="M7.5 15h9"/><circle cx="11" cy="17.5" r=".8" fill="currentColor"/><circle cx="13.5" cy="18.5" r=".6" fill="currentColor"/>',
   inf:'<path d="M8 12c-4 4.5-6-4.5 0 0s6-4.5 0 0z" opacity="0"/><path d="M12 12c-2-3-3.5-4-5.2-4A4 4 0 0 0 3 12a4 4 0 0 0 3.8 4c1.7 0 3.2-1 5.2-4zm0 0c2 3 3.5 4 5.2 4A4 4 0 0 0 21 12a4 4 0 0 0-3.8-4c-1.7 0-3.2 1-5.2 4z"/>'
+  vibOn:'<rect x="8.5" y="3" width="7" height="18" rx="2"/><path d="M4.5 8.5v7M2 10v4M19.5 8.5v7M22 10v4"/>',
+  vibOff:'<rect x="8.5" y="3" width="7" height="18" rx="2"/><path d="M2.5 2.5l19 19" stroke-width="2.4"/>'
 };
 function icon(name,size,cls){
   return '<svg class="'+(cls||'')+'" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[name]+'</svg>';
@@ -1125,6 +1129,14 @@ function renderSoundBtn(){
   b.classList.toggle('off',!A.on);
   b.setAttribute('aria-pressed',A.on?'true':'false');
   b.title=A.on?'Звук включён':'Звук выключен';
+}
+
+function renderHapticBtn(){
+  var b=$('btnHaptic');
+  b.innerHTML=icon(H.on?'vibOn':'vibOff',20);
+  b.classList.toggle('off',!H.on);
+  b.setAttribute('aria-pressed',H.on?'true':'false');
+  b.title=H.on?'Вибрация включена':'Вибрация выключена';
 }
 
 /* ================= экраны ================= */
@@ -1610,6 +1622,7 @@ $('btnBoardClose').innerHTML=icon('no',18);
 $('btnNo').addEventListener('click',function(){ decide(false); });
 $('btnYes').addEventListener('click',function(){ decide(true); });
 $('btnSound').addEventListener('click',function(){ A.init(); A.setOn(!A.on); });
+$('btnHaptic').addEventListener('click',function(){ H.on=!H.on; LS.set('haptics',H.on); renderHapticBtn(); toast(H.on?'Вибрация включена':'Вибрация выключена'); });
 $('btnPause').addEventListener('click',function(){ if(S.screen==='play'){ refreshMenu(); show('pause'); } });
 $('btnCareer').addEventListener('click',function(){ startCareer(); });
 $('btnDaily').addEventListener('click',function(){ startDaily(); });
@@ -1747,6 +1760,7 @@ S.dailyDate=todayStr();
 $('dailySub').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' · одинаковые гости у всех. Сравните очки!';
 buildWindows();
 renderSoundBtn();
+renderHapticBtn();
 renderRules($('rulesAllow'),$('rulesDeny'));
 renderHud();
 refreshMenu();
