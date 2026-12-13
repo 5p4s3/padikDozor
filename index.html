@@ -308,6 +308,19 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.05s !important}
 }
+/* крестик на карточке брифа */
+.pclose{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:11px;cursor:pointer;
+  display:grid;place-items:center;background:var(--paper-dim);color:#5a4a34;border:1.5px solid #c4b394;
+  transition:transform .12s, background .2s, color .2s, border-color .2s, box-shadow .2s}
+.pclose svg{width:18px;height:18px}
+.pclose:hover{background:#f7ded9;color:var(--red-deep);border-color:var(--red);box-shadow:0 4px 14px rgba(226,59,46,.22)}
+.pclose:active{transform:scale(.9)}
+.pclose:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,176,46,.6)}
+#ovBrief .ptitle,#ovBrief .psub{padding:0 42px}
+@media (max-height:660px){
+  .pclose{top:10px;right:10px;width:30px;height:30px}
+  #ovBrief .ptitle,#ovBrief .psub{padding:0 38px}
+}
 </style>
 </head>
 <body>
@@ -447,6 +460,7 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
   <!-- ======= БРИФ ======= -->
   <div class="ov" id="ovBrief">
     <div class="panel">
+      <button class="pclose" id="btnBriefClose" aria-label="Назад в меню" title="Назад в меню (Esc)"></button>
       <div class="ptitle" id="briefTitle">СМЕНА 1</div>
       <div class="psub" id="briefSub"></div>
       <div class="briefRules"><div class="rcols"><div class="rcol" id="briefAllow"></div><div class="rcol" id="briefDeny"></div></div>
@@ -1451,6 +1465,8 @@ card.addEventListener('pointerup',endDrag);
 card.addEventListener('pointercancel',endDrag);
 
 /* ================= кнопки ================= */
+$('btnBriefClose').innerHTML=icon('no',18);
+$('btnBriefClose').addEventListener('click',function(){ A.noise(0.05,900,0.18); haptic('tap'); show('menu'); });
 $('btnNo').innerHTML=icon('no',22)+'НЕ ПУЩАТЬ';
 $('btnYes').innerHTML=icon('yes',22)+'ПУСТИТЬ';
 $('btnPause').innerHTML=icon('pause',20);
@@ -1503,7 +1519,11 @@ bindTempo('tempoSeg'); bindTempo('tempoSeg2');
 document.addEventListener('keydown',function(e){
   if(e.key==='ArrowLeft') decide(false);
   else if(e.key==='ArrowRight') decide(true);
-  else if(e.key==='Escape'){ if(S.screen==='play'){ refreshMenu(); show('pause'); } else if(S.screen==='pause'){ show('play'); S.screen='play'; $('actions').classList.toggle('locked',S.locked); renderTut(); } }
+  else if(e.key==='Escape'){
+    if(S.screen==='play'){ refreshMenu(); show('pause'); }
+    else if(S.screen==='pause'){ show('play'); S.screen='play'; $('actions').classList.toggle('locked',S.locked); renderTut(); }
+    else if(S.screen!=='menu'){ show('menu'); }
+  }
 });
 document.addEventListener('pointerdown',function(){ A.init(); },{once:false});
 document.addEventListener('visibilitychange',function(){
