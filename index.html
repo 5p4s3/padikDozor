@@ -581,13 +581,33 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
   <div id="toast"></div>
 </div>
 
+<!-- ======= FIREBASE: конфиг и мост SDK ======= -->
+<script>
+window.FB_CFG = {
+  apiKey: "AIzaSyBCE506Tr9Re9YNArWIpnA7fm2aL5nlyhE",
+  authDomain: "nepuschu-4609c.firebaseapp.com",
+  projectId: "nepuschu-4609c",
+  storageBucket: "nepuschu-4609c.firebasestorage.app",
+  messagingSenderId: "236109657702",
+  appId: "1:236109657702:web:c29201bf51313486cd5fa7"
+};
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, query, orderBy, limit, getDocs, getDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  try{
+    var app = initializeApp(window.FB_CFG);
+    window.FB = { db:getFirestore(app), collection:collection, query:query, orderBy:orderBy,
+                  limit:limit, getDocs:getDocs, getDoc:getDoc, setDoc:setDoc, doc:doc };
+    window.dispatchEvent(new Event('fb-ready'));
+  }catch(e){}
+</script>
+
 <script>
 (function(){ 'use strict';
 /* ================= мелочь ================= */
 var $ = function(id){ return document.getElementById(id); };
 var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
-/* адрес сервера таблицы лидеров (bot.py). '' = только локальная лавка на устройстве */
-var API_URL = '';
 var LS = {
   get:function(k,d){ try{ var v=localStorage.getItem('pdz_'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
   set:function(k,v){ try{ localStorage.setItem('pdz_'+k, JSON.stringify(v)); }catch(e){} }
@@ -1150,13 +1170,17 @@ function refreshMenu(){
   }
 }
 
-/* ================= таблица лидеров ================= */
+/* ================= таблица лидеров (Firestore + локальная лавка) ================= */
 var boardMode='career';
 function boardDate(){ return S.dailyDate||todayStr(); }
+function collFor(mode,date){ return mode==='daily' ? 'board_daily_'+date : 'board_'+mode; }
+function idFor(name){ return hashStr(name.toLowerCase()).toString(36); }
+function fbReady(){ return !!(window.FB && window.FB.db); }
 function localBoard(mode,date){
   var k='board_'+mode+(mode==='daily'?'_'+date:'');
   return LS.get(k,[]);
 }
+function sortBoard(list){ list.sort(function(a,b){ return b.score-a.score; }); }
 function localSubmit(mode,date,name,score){
   var k='board_'+mode+(mode==='daily'?'_'+date:'');
   var list=LS.get(k,[]), i;
@@ -1167,7 +1191,6 @@ function localSubmit(mode,date,name,score){
   sortBoard(list);
   LS.set(k,list.slice(0,20));
 }
-function sortBoard(list){ list.sort(function(a,b){ return b.score-a.score; }); }
 function recordRun(){
   if(S.recorded) return; S.recorded=true;
   if(S.score<=0) return;
@@ -1175,11 +1198,13 @@ function recordRun(){
   var date=boardDate();
   var name=playerName();
   localSubmit(mode,date,name,S.score);
-  if(!API_URL) return;
-  try{
-    fetch(API_URL+'/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:name,mode:mode,date:date,score:S.score})}).catch(function(){});
-  }catch(e){}
+  if(!fbReady()) return;
+  var F=window.FB;
+  var ref=F.doc(F.db, collFor(mode,date), idFor(name));
+  F.getDoc(ref).then(function(snap){
+    if(snap.exists() && (snap.data().score||0) >= S.score) return;
+    return F.setDoc(ref,{name:name,score:S.score,ts:Date.now()});
+  }).catch(function(){});
 }
 function loadBoard(){
   var listEl=$('boardList'), srcEl=$('boardSrc'), date=boardDate();
@@ -1196,15 +1221,20 @@ function loadBoard(){
     }
     listEl.innerHTML=html;
   }
-  if(!API_URL){
-    done(localBoard(boardMode,date),'Источник: <b>ЭТА ЛАВКА</b> · рекорды устройства');
+  if(!fbReady()){
+    done(localBoard(boardMode,date),'Источник: <b>ЭТА ЛАВКА</b> · офлайн-режим');
     return;
   }
-  fetch(API_URL+'/api/top?mode='+boardMode+'&date='+date).then(function(r){ return r.json(); }).then(function(j){
-    done(j.list||[],'Источник: <b>ВЕСЬ ДВОР</b> · общий сервер');
-  }).catch(function(){
-    done(localBoard(boardMode,date),'Источник: <b>ЭТА ЛАВКА</b> · сервер двора недоступен');
-  });
+  var F=window.FB;
+  F.getDocs(F.query(F.collection(F.db, collFor(boardMode,date)), F.orderBy('score','desc'), F.limit(20)))
+    .then(function(qs){
+      var list=[];
+      qs.forEach(function(d){ list.push(d.data()); });
+      done(list,'Источник: <b>ВЕСЬ ДВОР</b> · общая таблица');
+    })
+    .catch(function(){
+      done(localBoard(boardMode,date),'Источник: <b>ЭТА ЛАВКА</b> · нет связи с таблицей');
+    });
 }
 function openBoard(){
   var u=tgUser();
@@ -1214,6 +1244,7 @@ function openBoard(){
   show('board');
   loadBoard();
 }
+window.addEventListener('fb-ready',function(){ if(S.screen==='board') loadBoard(); });
 
 /* ================= режимы ================= */
 function todayStr(){
