@@ -28,6 +28,7 @@ window.FB_CFG = {
     window.dispatchEvent(new Event('fb-ready'));
   }catch(e){}
 </script>
+<!-- ВАЖНО: задай правила Firestore (см. snippet после кода) — иначе таблицу можно испортить/накрутить -->
 <style>
 :root{
   --ink:#0d1b1e; --ink2:#0a2226; --paint:#155e63; --paint-deep:#0c3b40; --paint-lite:#1e7f86;
@@ -111,6 +112,7 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .rchip.no{background:rgba(226,59,46,.14);color:#ff9c92;border:1px solid rgba(226,59,46,.5)}
 .rchip.always{background:rgba(255,176,46,.18);color:var(--amber);border:1px solid var(--amber)}
 .rchip.base{opacity:.85;border-style:dashed}
+.rhint{font-size:9px;color:var(--cream-dim);margin-top:4px;letter-spacing:.3px}
 
 #playfield{position:relative;z-index:10;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 12px}
 #cardWrap{position:relative;width:min(320px,92%);height:100%;max-height:480px;display:flex;align-items:center;justify-content:center}
@@ -249,8 +251,8 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .modebtn:active{transform:scale(.97)}
 .modebtn .mico{width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center}
 .modebtn .mico svg{width:22px;height:22px}
-.modebtn h3{font-family:var(--disp);font-size:12.5px;letter-spacing:.5px;line-height:1.3}
-.modebtn p{font-size:11px;font-weight:600;color:var(--cream-dim);margin-top:2px;line-height:1.3}
+.modebtn .mh{display:block;font-family:var(--disp);font-size:12.5px;letter-spacing:.5px;line-height:1.3}
+.modebtn .mp{display:block;font-size:11px;font-weight:600;color:var(--cream-dim);margin-top:2px;line-height:1.3}
 .modebtn.career{border-color:rgba(255,176,46,.55)}
 .modebtn.career .mico{background:linear-gradient(135deg,var(--amber),var(--amber-hot));color:var(--ink)}
 .modebtn.daily{border-color:rgba(224,72,154,.6)}
@@ -453,17 +455,17 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
       </div>
       <button class="modebtn career" id="btnCareer">
         <span class="mico" id="icoCareer"></span>
-        <span><h3>КАРЬЕРА</h3><p>7 смен от стажёра до легенды подъезда</p></span>
+        <span class="mtxt"><span class="mh">КАРЬЕРА</span><span class="mp">7 смен от стажёра до легенды подъезда</span></span>
         <span class="mbest"><b id="menuBest">0</b><span>РЕКОРД</span></span>
       </button>
       <button class="modebtn daily" id="btnDaily">
         <span class="mico" id="icoDaily"></span>
-        <span><h3>ДЕЖУРСТВО ДНЯ</h3><p id="dailySub">Одинаковые гости у всех. Сравните очки!</p></span>
+        <span class="mtxt"><span class="mh">ДЕЖУРСТВО ДНЯ</span><span class="mp" id="dailySub">Одинаковые гости у всех. Сравните очки!</span></span>
         <span class="mbest"><b id="menuDailyBest">—</b><span>СЕГОДНЯ</span></span>
       </button>
       <button class="modebtn over hide" id="btnEndless">
         <span class="mico" id="icoOver"></span>
-        <span><h3>СВЕРХУРОЧНАЯ ВАХТА</h3><p>Бесконечный поток. Темп нарастает. Для легенд.</p></span>
+        <span class="mtxt"><span class="mh">СВЕРХУРОЧНАЯ ВАХТА</span><span class="mp">Бесконечный поток. Темп нарастает. Для легенд.</span></span>
         <span class="mbest"><b id="menuOverBest">0</b><span>РЕКОРД</span></span>
       </button>
       <div id="tempoRow"><span class="tl">ТЕМП</span>
@@ -759,8 +761,9 @@ var S = {
   score:0, shownScore:0, dayStartScore:0, nerves:3, combo:0, bestCombo:0,
   served:0, ok:0, bad:0, visitor:null, locked:true, tut:0, endless:false,
   rules:DAYS[0].rules, rng:makeRng(Date.now()&0xffffffff), lastV:[],
-  tempo:LS.get('tempo','norm'), dailyDate:'', queue:[], endlessN:0, recorded:false
+  tempo:LS.get('tempo','norm'), dailyDate:'', queue:[], endlessN:0, recorded:false, prevDailyBest:0
 };
+if(!TEMPO[S.tempo]) S.tempo='norm';
 function schedule(ms,fn){ S.queue.push({left:ms,fn:fn}); }
 function clearQueue(){ S.queue.length=0; }
 
@@ -1016,7 +1019,7 @@ function cardCenter(){
 }
 function decide(allowed){
   if(S.screen!=='play'||S.locked||!S.visitor) return;
-  S.locked=true; $('actions').classList.add('locked'); renderTut();
+  S.locked=true; $('actions').classList.add('locked'); renderTut(); cancelDrag();
   var v=S.visitor, correct=(allowed===v.should);
   var card=$('card');
   var stamp=card.querySelector(allowed?'.s-allow':'.s-deny');
@@ -1037,13 +1040,14 @@ function decide(allowed){
     if(speed>35){ var w=$('cardWrap'); w.classList.remove('pulse'); void w.offsetWidth; w.classList.add('pulse'); }
     if(v.tricky) showVerdict(v.traits.indexOf('cat')>=0?'Кот — всегда. Даже с поличным. Мурчит — значит свой.':'Запрет сильнее ключа. Правильно!',false);
   } else {
-    S.bad++; S.combo=0; heartLoss(); S.nerves--;
+    S.bad++; S.combo=0; S.nerves--;
     floater('−НЕРВ',true);
     A.bad(); haptic('bad');
     var st=$('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
     showVerdict(reasonFor(v,allowed),true);
   }
   renderHud();
+  if(!correct) heartLoss();
   schedule(170,function(){ card.classList.add(allowed?'fly-r':'fly-l'); });
   schedule(620,function(){
     card.classList.add('gone');
@@ -1054,14 +1058,15 @@ function decide(allowed){
 }
 function timeoutVisitor(){
   if(S.locked||!S.visitor) return;
-  S.locked=true; $('actions').classList.add('locked'); renderTut();
+  S.locked=true; $('actions').classList.add('locked'); renderTut(); cancelDrag();
   if(S.tut>0) S.tut--;
-  S.served++; S.bad++; S.combo=0; heartLoss(); S.nerves--;
+  S.served++; S.bad++; S.combo=0; S.nerves--;
   floater('−НЕРВ',true); A.bad(); haptic('bad');
   showVerdict('Замешкалась! Нерешительность тоже жрёт нервы. Решай быстрее.',true);
   var st=$('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
   $('card').classList.add('leave');
   renderHud();
+  heartLoss();
   schedule(520,function(){
     $('card').classList.add('gone');
     if(S.nerves<=0){ failRun(); return; }
@@ -1101,7 +1106,9 @@ function renderHapticBtn(){
 
 var OVS={menu:'ovMenu',brief:'ovBrief',report:'ovReport',fail:'ovFail',victory:'ovVictory',pause:'ovPause',board:'ovBoard'};
 function show(name){
-  S.screen=name; clearQueue();
+  S.screen=name;
+  if(name!=='pause'&&name!=='play') clearQueue();
+  if(name!=='play') cancelDrag();
   for(var k in OVS) $(OVS[k]).classList.toggle('open',k===name);
   $('btnPause').classList.toggle('hide',name!=='play');
   $('tutHint').classList.add('hide');
@@ -1129,6 +1136,10 @@ function saveBest(){
   }
 }
 function refreshMenu(){
+  if(S.screen==='menu'){
+    S.dailyDate=todayStr();
+    $('dailySub').textContent=dailyLabel()+' · одинаковые гости у всех. Сравните очки!';
+  }
   $('menuBest').textContent=LS.get('best',0);
   var d=LS.get('daily_'+S.dailyDate,0);
   $('menuDailyBest').textContent=d>0?d:'—';
@@ -1170,7 +1181,9 @@ function recordRun(){
   localSubmit(mode,date,name,S.score);
   if(!fbReady()) return;
   var F=window.FB;
-  var ref=F.doc(F.db, collFor(mode,date), idFor(name));
+  var u=tgUser();
+  var docId=u?('tg'+u.id):idFor(name);
+  var ref=F.doc(F.db, collFor(mode,date), docId);
   F.getDoc(ref).then(function(snap){
     if(snap.exists() && (snap.data().score||0) >= S.score) return;
     return F.setDoc(ref,{name:name,score:S.score,ts:Date.now()});
@@ -1186,8 +1199,9 @@ function loadBoard(){
     var me=playerName(), html='', i, e;
     for(i=0;i<list.length&&i<15;i++){
       e=list[i];
+      var sc=Math.max(0,Math.floor(Number(e.score)||0));
       html+='<div class="brow'+(i===0?' top1':(i===1?' top2':(i===2?' top3':'')))+(e.name===me?' me':'')+'">'
-        +'<span class="rk">'+(i+1)+'</span><span class="nm">'+esc(e.name)+'</span><span class="sc">'+e.score+'</span></div>';
+        +'<span class="rk">'+(i+1)+'</span><span class="nm">'+esc(e.name)+'</span><span class="sc">'+sc+'</span></div>';
     }
     listEl.innerHTML=html;
   }
@@ -1218,8 +1232,9 @@ window.addEventListener('fb-ready',function(){ if(S.screen==='board') loadBoard(
 
 function todayStr(){
   var d=new Date();
-  return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2);
 }
+function dailyLabel(){ return new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}); }
 function startCareer(){
   S.mode='career'; S.endless=false; S.day=1; S.score=0; S.shownScore=0; S.bestCombo=0; S.lastV=[]; S.recorded=false;
   S.rng=makeRng((Date.now()^0x9e3779b9)>>>0);
@@ -1232,7 +1247,7 @@ function startDaily(){
   S.rules=DAYS[6].rules.slice(); S.quota=15; S.patBase=16; S.extra=.7; S.tut=0;
   $('briefTitle').textContent='ДЕЖУРСТВО ДНЯ';
   $('briefTitle').style.color='#c22e7d';
-  $('briefSub').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' · одинаковые гости у всех игроков';
+  $('briefSub').textContent=dailyLabel()+' · одинаковые гости у всех игроков';
   renderRules($('briefAllow'),$('briefDeny'));
   $('briefNote').textContent='«Все правила разом, 15 гостей, темп стандартный. Один заход — одна история. Хвастайся результатом в чатах. Домком.»';
   $('briefMeta').innerHTML='<span>15 ГОСТЕЙ</span><span>~16 СЕК НА ГОСТЯ</span><span>3 НЕРВА</span>';
@@ -1268,6 +1283,7 @@ function briefDay(){
   show('brief');
 }
 function beginShift(){
+  clearQueue(); cancelDrag();
   S.nerves=3; S.served=0; S.ok=0; S.bad=0; S.combo=0;
   S.dayStartScore=S.score; S.visitor=null; S.locked=true;
   renderRules($('rulesAllow'),$('rulesDeny'));
@@ -1279,7 +1295,7 @@ function beginShift(){
   schedule(420,function(){ spawnVisitor(); });
 }
 function endDay(){
-  if(S.mode==='daily') recordRun();
+  if(S.mode==='daily'){ S.prevDailyBest=LS.get('daily_'+S.dailyDate,0); recordRun(); }
   saveBest(); A.jingle();
   var st=$('stage').getBoundingClientRect();
   confetti(st.width/2, st.height*0.3, 70);
@@ -1288,7 +1304,7 @@ function endDay(){
 function buildReport(){
   var daily=S.mode==='daily';
   $('repTitle').textContent=daily?'ДЕЖУРСТВО СДАНО':'ВЕЧЕРНИЙ ОТЧЁТ';
-  $('repSub').textContent=daily?new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):('Смена '+S.day+'/7 · '+DAYS[S.day-1].title);
+  $('repSub').textContent=daily?dailyLabel():('Смена '+S.day+'/7 · '+DAYS[S.day-1].title);
   var acc=S.served>0?S.ok/S.served:0;
   var rows=''
    +'<div class="rrow"><span>Верных решений</span><b>'+S.ok+'/'+S.served+'</b></div>'
@@ -1298,7 +1314,7 @@ function buildReport(){
    +'<div class="rrow total"><span>Всего авторитета</span><b>'+S.score+'</b></div>';
   if(daily){
     var best=LS.get('daily_'+S.dailyDate,0);
-    rows+='<div class="rrow"><span>Рекорд дня</span><b>'+best+(S.score>=best&&S.score>0?' 🏆':'')+'</b></div>';
+    rows+='<div class="rrow"><span>Рекорд дня</span><b>'+best+(S.score>S.prevDailyBest&&S.score>0?' 🏆':'')+'</b></div>';
   }
   $('repRows').innerHTML=rows;
   $('repComment').textContent=acc>=1?pick(Math.random,COMMENTS_HI):(acc>=.75?pick(Math.random,COMMENTS_MID):pick(Math.random,COMMENTS_LOW));
@@ -1323,7 +1339,8 @@ function buildReport(){
   $('repStamp').textContent='СДАНА'; $('repStamp').classList.remove('bad');
 }
 function failRun(){
-  recordRun(); saveBest(); A.sad();
+  if(S.mode!=='daily'){ recordRun(); saveBest(); }
+  A.sad();
   schedule(650,function(){
     $('failTitle').textContent=S.endless?'ВАХТА ОКОНЧЕНА':'НЕРВЫ СДАЛИ';
     $('failText').textContent=pick(Math.random,FAILS)+' Итог: '+S.score+' авторитета, ранг «'+rankFor(S.score)+'».';
@@ -1348,7 +1365,7 @@ function victory(){
 }
 
 function shareText(){
-  var mode = S.mode==='daily' ? ('Дежурство дня '+new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))
+  var mode = S.mode==='daily' ? ('Дежурство дня '+dailyLabel())
     : (S.endless?'Сверхурочная вахта':'Карьера, смена '+S.day+'/7');
   var txt='👵 ПОДЪЕЗДНЫЙ ДОЗОР\n'+mode+': '+S.score+' авторитета\nРанг: «'+rankFor(S.score)+'» · лучший раж ×'+S.bestCombo;
   if(S.tempo==='turbo'&&S.mode!=='daily') txt+='\nРежим: 🔥 ТУРБО';
@@ -1468,7 +1485,11 @@ function bgUpdate(dt){
   flickT-=dt;
   if(flickT<=0){
     flickT=1.2+Math.random()*1.6;
-    if(winEls.length){ var w=winEls[Math.floor(Math.random()*winEls.length)]; w.classList.toggle('lit'); }
+    if(winEls.length){
+      var w=winEls[Math.floor(Math.random()*winEls.length)];
+      var on=w.classList.toggle('lit');
+      w.classList.toggle('lit2', on && Math.random()<.5);
+    }
   }
   mothT+=dt;
   var lp=lampPos(), st=$('stage');
@@ -1523,6 +1544,13 @@ function loop(now){
 
 var drag={on:false,id:null,x0:0,y0:0,t0:0,dx:0};
 var card=$('card');
+function cancelDrag(){
+  if(!drag||!drag.on) return;
+  drag.on=false;
+  try{ card.releasePointerCapture(drag.id); }catch(err){}
+  card.classList.remove('drag');
+  card.style.transform='';
+}
 card.addEventListener('pointerdown',function(e){
   if(S.screen!=='play'||S.locked||!S.visitor) return;
   if(drag.on) return;
@@ -1532,6 +1560,7 @@ card.addEventListener('pointerdown',function(e){
 });
 card.addEventListener('pointermove',function(e){
   if(!drag.on||e.pointerId!==drag.id) return;
+  if(S.locked||!S.visitor){ cancelDrag(); return; }
   drag.dx=e.clientX-drag.x0;
   var dy=(e.clientY-drag.y0)*0.18;
   card.style.transform='translate('+drag.dx+'px,'+dy+'px) rotate('+(drag.dx*0.06)+'deg)';
@@ -1591,7 +1620,9 @@ $('btnShareVic').addEventListener('click',doShare);
 $('btnRetry').addEventListener('click',function(){
   if(S.mode==='daily'){ startDaily(); return; }
   if(S.endless){ startEndless(); return; }
-  S.score=S.dayStartScore; S.shownScore=S.score; beginShift();
+  S.score=S.dayStartScore; S.shownScore=S.score;
+  S.recorded=false; S.bestCombo=0; S.lastV=[];
+  beginShift();
 });
 $('btnFailMenu').addEventListener('click',function(){ show('menu'); });
 $('btnFailClose').addEventListener('click',function(){ show('menu'); });
@@ -1620,7 +1651,9 @@ $('btnResume').addEventListener('click',function(){ show('play'); S.screen='play
 $('btnRestartDay').addEventListener('click',function(){
   if(S.mode==='daily'){ startDaily(); return; }
   if(S.endless){ startEndless(); return; }
-  S.score=S.dayStartScore; S.shownScore=S.score; beginShift();
+  S.score=S.dayStartScore; S.shownScore=S.score;
+  S.recorded=false; S.bestCombo=0; S.lastV=[];
+  beginShift();
 });
 $('btnPauseMenu').addEventListener('click',function(){ show('menu'); });
 function bindTempo(segId){
@@ -1633,6 +1666,7 @@ function bindTempo(segId){
 }
 bindTempo('tempoSeg'); bindTempo('tempoSeg2');
 document.addEventListener('keydown',function(e){
+  A.init();
   if(e.key==='ArrowLeft') decide(false);
   else if(e.key==='ArrowRight') decide(true);
   else if(e.key==='Escape'){
@@ -1687,8 +1721,11 @@ function fit(){
 }
 window.addEventListener('resize',fit);
 window.addEventListener('orientationchange',function(){ setTimeout(fit,120); });
+var tgInited=false;
 function initTG(){
+  if(tgInited) return;
   var t=tg(); if(!t) return;
+  tgInited=true;
   try{
     t.ready(); t.expand();
     if(t.setHeaderColor) t.setHeaderColor('#0a2226');
@@ -1706,7 +1743,7 @@ else document.addEventListener('DOMContentLoaded',function(){ setTimeout(initTG,
 window.addEventListener('load',function(){ initTG(); fit(); });
 
 S.dailyDate=todayStr();
-$('dailySub').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' · одинаковые гости у всех. Сравните очки!';
+$('dailySub').textContent=dailyLabel()+' · одинаковые гости у всех. Сравните очки!';
 buildWindows();
 renderSoundBtn();
 renderHapticBtn();
