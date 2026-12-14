@@ -1,7 +1,7 @@
 import {
   $, clamp, LS, esc, makeRng, hashStr, pick, ri, reduceMotion, todayStr, dailyLabel,
   RULES, DAYS, DAILY_CFG, ARCH, QUESTIONS, GUIDES, RANKS,
-  COMMENTS_HI, COMMENTS_MID, COMMENTS_LOW, FAILS, TEMPO
+  COMMENTS_HI, COMMENTS_MID, COMMENTS_LOW, FAILS, TEMPO, CAT_ANSWERS
 } from './data.js';
 import { personSVG, HERO_ART, GUIDE_ART } from './art.js';
 import { A, sizeCanvas, burst, confetti, drawParts, buildWindows, bgUpdate } from './effects.js';
@@ -181,6 +181,8 @@ function genVisitor() {
   return vv;
 }
 function questionsFor(v) {
+  if (v.arch.solo) return ['cat1','cat2','cat3'];
+  if (v.arch.courier && activeRule('courier')) return ['apt','toWhom'];
   const lvl = cfg().dlg || 1;
   let q = lvl === 1 ? ['key'] : lvl === 2 ? ['key','who','why'] : ['key','who','why','apt'];
   if (lvl >= 4) q = q.concat(['box','badge']);
@@ -192,6 +194,18 @@ function questionsFor(v) {
   });
 }
 function answerFor(v, qid) {
+    if (qid === 'cat1' || qid === 'cat2' || qid === 'cat3')
+    return { line: pick(S.rng, CAT_ANSWERS), reveal: null };
+  if (qid === 'toWhom') {
+    if (v.arch.courier) {
+      if (v.courierReal) {
+        const r = residents().find((x) => x.apt === v.apt);
+        return { line: 'Для ' + (r ? r.name : 'жильца') + ', в ' + v.apt + '-ю. Всё честно.', reveal: null };
+      }
+      return { line: 'Эээ… для хозяина… в ' + v.apt + '-ю. Откройте уже.', reveal: null };
+    }
+    return { line: 'Какая посылка? Нет у меня посылки.', reveal: null };
+  }
   const T = v.truthTraits, has = (t) => T.indexOf(t) >= 0;
   if (qid === 'key') {
     if (v.hidden === 'key') return { line:'Ох ты ж… вот он, в кармане.', reveal:'key' };
@@ -267,7 +281,7 @@ function updateDialogue(v) {
   if (!S.locked) for (const id of questionsFor(v)) {
     if (v.asked[id]) continue;
     const q = QUESTIONS[id];
-    html += '<button class="qchip' + (q.proof ? ' proof' : '') + '" data-q="' + id + '">' + q.label + '</button>';
+    html += '<button class="qchip' + (q.proof ? ' proof' : '') + '" data-q="' + id + '">' + q.label.replace('{name}', v.name) + '</button>';
   }
   dlg.innerHTML = html || '<span class="dline" style="border-style:solid;opacity:.6">больше не о чем спрашивать</span>';
   log.innerHTML = v.log.map((l) => '<div class="dline">— ' + esc(l) + '</div>').join('');
@@ -583,7 +597,7 @@ function decide(allowed) {
     S.ok++; S.combo++; if (S.combo > S.bestCombo) S.bestCombo = S.combo;
     const speed = Math.round(50 * (v.left / v.total));
     let pts = 100 + Math.min(S.combo-1, 15)*15 + speed;
-    if (!v.verified) { pts += 50; S.intuition++; floater('ЧУТЬЁ +50', false); }
+    if (!v.verified && !v.arch.solo) { pts += 50; S.intuition++; floater('ЧУТЬЁ +50', false); }
     S.score += pts;
     floater('+' + pts, false);
     A.good(S.combo); haptic('ok');
