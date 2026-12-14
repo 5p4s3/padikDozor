@@ -1,7 +1,5 @@
 // ==========================================================================
 // game.js — вся игровая логика и точка входа.
-// Секции: иконки / Telegram / состояние / правила / гости / HUD и feedback /
-//         экраны / таблица / режимы / решения / шаринг / свайп / ввод / цикл / старт
 // ==========================================================================
 import {
   $, clamp, LS, esc, makeRng, hashStr, pick, ri, reduceMotion, todayStr, dailyLabel,
@@ -237,7 +235,6 @@ function renderHapticBtn() {
   b.setAttribute('aria-pressed', H.on ? 'true' : 'false');
   b.title = H.on ? 'Вибрация включена' : 'Вибрация выключена';
 }
-// вызывается ПОСЛЕ S.nerves-- и renderHud()
 function heartLoss() {
   const el = $('nerves').children[S.nerves];
   if (el) el.classList.add('hit');
@@ -338,22 +335,38 @@ function localSubmit(mode, date, name, score) {
   list.push({ name, score, ts: Date.now() });
   sortBoard(list); LS.set(k, list.slice(0, 20));
 }
+
+// локальная копия + общая таблица: твои рекорды видны всегда, даже если запись отклонена
+function mergeBoards(remote, local) {
+  const byName = new Map();
+  for (const e of remote) byName.set(e.name, { ...e });
+  for (const e of local) {
+    const p = byName.get(e.name);
+    if (!p) byName.set(e.name, { ...e });
+    else if (e.score > p.score) byName.set(e.name, { ...p, score: e.score });
+  }
+  return sortBoard([...byName.values()]);
+}
+
 function recordRun() {
   if (S.recorded) return; S.recorded = true;
   if (S.score <= 0) return;
   const mode = S.mode === 'daily' ? 'daily' : (S.endless ? 'endless' : 'career');
   const date = boardDate(), name = playerName().slice(0, 18);
-  localSubmit(mode, date, name, S.score);
+  localSubmit(mode, date, name, S.score);           // оптимистично, всегда
   if (!fbReady()) return;
   const F = window.FB;
   F.authReady.then((uid) => {
-    const ref = F.doc(F.db, collFor(mode, date), uid);   // docId = мой uid
+    const ref = F.doc(F.db, collFor(mode, date), uid);
     return F.getDoc(ref).then((snap) => {
       if (snap.exists() && (snap.data().score || 0) >= S.score) return;
       return F.setDoc(ref, { name, score: S.score, ts: Date.now() });
     });
-  }).catch(() => {});
+  }).catch((e) => {
+    console.warn('[board] write rejected:', e && e.code, e && e.message);
+  });
 }
+
 function loadBoard() {
   const listEl = $('boardList'), srcEl = $('boardSrc'), date = boardDate();
   $('boardSub').textContent = boardMode === 'daily' ? ('дежурство за ' + date)
@@ -368,24 +381,28 @@ function loadBoard() {
     for (let i = 0; i < list.length && i < 15; i++) {
       const e = list[i];
       const sc = Math.max(0, Math.floor(Number(e.score) || 0));
-      // своя строка: по uid (общая таблица) или по имени (локальная, офлайн)
-      const isMe = (myUid && e.id === myUid) || (!e.id && e.name === me);
+      const isMe = (myUid && e.id === myUid) || (!e.id && e.name === me) || (e.name === me);
       html += '<div class="brow' + (i===0?' top1':(i===1?' top2':(i===2?' top3':''))) + (isMe?' me':'') + '">'
         + '<span class="rk">' + (i+1) + '</span><span class="nm">' + esc(e.name) + '</span><span class="sc">' + sc + '</span></div>';
     }
     listEl.innerHTML = html;
   }
 
-  if (!fbReady()) { done(localBoard(boardMode, date), 'Источник: <b>ЭТА ЛАВКА</b> · офлайн-режим'); return; }
+  const local = localBoard(boardMode, date);
+  if (!fbReady()) { done(local, 'Источник: <b>ЭТА ЛАВКА</b> · офлайн-режим'); return; }
   const F = window.FB;
   F.getDocs(F.query(F.collection(F.db, collFor(boardMode, date)), F.orderBy('score','desc'), F.limit(20)))
     .then((qs) => {
-      const list = [];
-      qs.forEach((d) => list.push({ ...d.data(), id: d.id }));   // ← берём и id документа
-      done(list, 'Источник: <b>ВЕСЬ ДВОР</b> · общая таблица');
+      const remote = []; qs.forEach((d) => remote.push({ ...d.data(), id: d.id }));
+      done(mergeBoards(remote, local), 'Источник: <b>ВЕСЬ ДВОР</b> · общая таблица');
     })
-    .catch(() => done(localBoard(boardMode, date), 'Источник: <b>ЭТА ЛАВКА</b> · нет связи с таблицей'));
+    .catch((e) => {
+      const code = (e && e.code) || 'offline';
+      console.warn('[board] read failed:', code, e && e.message);
+      done(local, 'Источник: <b>ЭТА ЛАВКА</b> · нет связи (' + esc(code) + ')');
+    });
 }
+
 function openBoard() {
   const u = tgUser(), inp = $('nickInput');
   if (u && u.first_name) { inp.value = u.first_name; inp.disabled = true; inp.title = 'Имя из Telegram'; }
