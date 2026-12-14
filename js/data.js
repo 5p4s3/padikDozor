@@ -36,7 +36,7 @@ export const QUESTIONS = {
   why:  { label:'Зачем пришёл?',  proof:false, cost:2 },
   apt:  { label:'В какую квартиру?', proof:false, cost:2 },
   box:  { label:'Что в сумке?',   proof:true,  cost:3 },
-  badge:{ label:'Покажи бейдж',   proof:true,  cost:3 }
+  badge:{ label:'Покажи бейдж',   proof:true,  cost:3 },
   toWhom:{ label:'Кому посылка?',   proof:false, cost:2 },
   cat1:  { label:'Ухты, {name}, много мышек наловил?', proof:false, cost:0 },
   cat2:  { label:'{name}, ты опять через окно лазил?', proof:false, cost:0 },
