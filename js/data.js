@@ -15,6 +15,7 @@ export const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 export const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function todayStr() { const d = new Date(); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
 export function dailyLabel() { return new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+export const CAT_ANSWERS = ['Мррр…','Мяу. (довольно)','*мурлычет и трётся о дверцу*','Мя-я-яу…','*щурится и молчит*','Пррр… (да, конечно)'];
 
 /* правила: resident = свой (ключ ИЛИ список), courier = запрет, но гибкий для своих квартир */
 export const RULES = {
@@ -36,6 +37,10 @@ export const QUESTIONS = {
   apt:  { label:'В какую квартиру?', proof:false, cost:2 },
   box:  { label:'Что в сумке?',   proof:true,  cost:3 },
   badge:{ label:'Покажи бейдж',   proof:true,  cost:3 }
+  toWhom:{ label:'Кому посылка?',   proof:false, cost:2 },
+  cat1:  { label:'Ухты, {name}, много мышек наловил?', proof:false, cost:0 },
+  cat2:  { label:'{name}, ты опять через окно лазил?', proof:false, cost:0 },
+  cat3:  { label:'Мур-мур, {name}, сметанки тебе?',    proof:false, cost:0 },
 };
 
 export const GUIDES = {
