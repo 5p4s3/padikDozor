@@ -322,7 +322,6 @@ function refreshMenu() {
 let boardMode = 'career';
 const boardDate = () => S.dailyDate || todayStr();
 const collFor = (mode, date) => mode === 'daily' ? 'board_daily_' + date : 'board_' + mode;
-const idFor = (name) => hashStr(name.toLowerCase()).toString(36);
 const fbReady = () => !!(window.FB && window.FB.db);
 const localKey = (mode, date) => 'board_' + mode + (mode === 'daily' ? '_' + date : '');
 const localBoard = (mode, date) => LS.get(localKey(mode, date), []);
@@ -346,12 +345,13 @@ function recordRun() {
   const date = boardDate(), name = playerName().slice(0, 18);
   localSubmit(mode, date, name, S.score);
   if (!fbReady()) return;
-  const F = window.FB, u = tgUser();
-  const docId = u ? ('tg' + u.id) : idFor(name);
-  const ref = F.doc(F.db, collFor(mode, date), docId);
-  F.getDoc(ref).then((snap) => {
-    if (snap.exists() && (snap.data().score || 0) >= S.score) return;
-    return F.setDoc(ref, { name, score: S.score, ts: Date.now() });
+  const F = window.FB;
+  F.authReady.then((uid) => {
+    const ref = F.doc(F.db, collFor(mode, date), uid);   // docId = мой uid
+    return F.getDoc(ref).then((snap) => {
+      if (snap.exists() && (snap.data().score || 0) >= S.score) return;
+      return F.setDoc(ref, { name, score: S.score, ts: Date.now() });
+    });
   }).catch(() => {});
 }
 function loadBoard() {
@@ -359,22 +359,31 @@ function loadBoard() {
   $('boardSub').textContent = boardMode === 'daily' ? ('дежурство за ' + date)
     : (boardMode === 'endless' ? 'бесконечная вахта' : 'неделя карьеры');
   listEl.innerHTML = '<div class="bempty">Смотрю, кто тут самый бдительный…</div>';
+
   function done(list, src) {
     srcEl.innerHTML = src;
     if (!list || !list.length) { listEl.innerHTML = '<div class="bempty">Пока пусто. Стань первым — двор запомнит.</div>'; return; }
-    const me = playerName(); let html = '';
+    const me = playerName(), myUid = window.FB && window.FB.uid;
+    let html = '';
     for (let i = 0; i < list.length && i < 15; i++) {
       const e = list[i];
       const sc = Math.max(0, Math.floor(Number(e.score) || 0));
-      html += '<div class="brow' + (i===0?' top1':(i===1?' top2':(i===2?' top3':''))) + (e.name===me?' me':'') + '">'
+      // своя строка: по uid (общая таблица) или по имени (локальная, офлайн)
+      const isMe = (myUid && e.id === myUid) || (!e.id && e.name === me);
+      html += '<div class="brow' + (i===0?' top1':(i===1?' top2':(i===2?' top3':''))) + (isMe?' me':'') + '">'
         + '<span class="rk">' + (i+1) + '</span><span class="nm">' + esc(e.name) + '</span><span class="sc">' + sc + '</span></div>';
     }
     listEl.innerHTML = html;
   }
+
   if (!fbReady()) { done(localBoard(boardMode, date), 'Источник: <b>ЭТА ЛАВКА</b> · офлайн-режим'); return; }
   const F = window.FB;
   F.getDocs(F.query(F.collection(F.db, collFor(boardMode, date)), F.orderBy('score','desc'), F.limit(20)))
-    .then((qs) => { const list = []; qs.forEach((d) => list.push(d.data())); done(list, 'Источник: <b>ВЕСЬ ДВОР</b> · общая таблица'); })
+    .then((qs) => {
+      const list = [];
+      qs.forEach((d) => list.push({ ...d.data(), id: d.id }));   // ← берём и id документа
+      done(list, 'Источник: <b>ВЕСЬ ДВОР</b> · общая таблица');
+    })
     .catch(() => done(localBoard(boardMode, date), 'Источник: <b>ЭТА ЛАВКА</b> · нет связи с таблицей'));
 }
 function openBoard() {
@@ -401,6 +410,7 @@ function bindBoard() {
   });
 }
 window.addEventListener('fb-ready', () => { if (S.screen === 'board') loadBoard(); });
+window.addEventListener('fb-auth', () => { if (S.screen === 'board') loadBoard(); });
 
 /* ---------- режимы / смены / отчёт ---------- */
 function startCareer() {
