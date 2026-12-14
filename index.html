@@ -15,7 +15,6 @@
 <body>
 <div id="stage">
 
-  <!-- ======= СЦЕНА: вечерний двор ======= -->
   <div id="scene">
     <svg viewBox="0 0 520 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
@@ -71,7 +70,6 @@
 
   <canvas id="fx"></canvas>
 
-  <!-- ======= верх ======= -->
   <header id="topbar">
     <div id="logoMini">ПОДЪЕЗДНЫЙ<br>ДОЗОР<small>ЛАВКА №2 · ПОСТ №1</small></div>
     <div id="dayPill">МЕНЮ</div>
@@ -80,7 +78,6 @@
     <button class="ibtn hide" id="btnPause" aria-label="Пауза"></button>
   </header>
 
-  <!-- ======= HUD ======= -->
   <div id="hud">
     <div class="hbox"><div class="hlabel">АВТОРИТЕТ</div><div id="scoreVal">0</div></div>
     <div class="hbox" id="comboWrap"><span id="flameIco"></span><div><div class="hlabel">РАЖ</div><div id="comboVal">×0</div></div></div>
@@ -88,13 +85,12 @@
     <div id="nerves" aria-label="Нервы"></div>
   </div>
 
-  <!-- ======= правила смены ======= -->
   <div id="rulesBox">
-    <div id="rulesTitle"><span>ПРАВИЛА СМЕНЫ</span><em>смотри на гостя · запрет &gt; пропуск</em></div>
+    <div id="rulesTitle"><span>ПРАВИЛА СМЕНЫ</span><em>глаза ↔ слова ↔ список</em></div>
     <div class="rcols"><div class="rcol" id="rulesAllow"></div><div class="rcol" id="rulesDeny"></div></div>
+    <div id="resRow" class="hide"></div>
   </div>
 
-  <!-- ======= поле ======= -->
   <main id="playfield">
     <div id="verdictBar"></div>
     <div id="cardWrap"><div id="card" class="gone"></div></div>
@@ -102,23 +98,21 @@
     <div id="tutHint" class="hide"></div>
   </main>
 
-  <!-- ======= кнопки ======= -->
   <footer id="actions">
     <button class="abtn" id="btnNo"></button>
     <div id="swipeHint">← СВАЙП<br>КАРТОЧКИ →</div>
     <button class="abtn" id="btnYes"></button>
   </footer>
 
-  <!-- ======= МЕНЮ ======= -->
   <div class="ov open" id="ovMenu">
     <div class="panel dark">
       <div id="heroArt"></div>
       <div id="menuTitle"><span class="t1">ПОДЪЕЗДНЫЙ</span><span class="t2">ДОЗОР</span></div>
       <div class="mrow"><span id="menuStamp">СИМУЛЯТОР БДИТЕЛЬНОСТИ</span></div>
       <div id="howto">
-        <div class="hstep"><span class="num">1</span><p>К подъезду идут гости. <b>Осматривай их глазами</b>: ключ в руке? Короб за спиной? Пёс рядом? Подписей не будет — только приметы.</p></div>
-        <div class="hstep"><span class="num">2</span><p>Сверяй увиденное с <b>правилами смены</b>. Запрет сильнее пропуска, «всегда» — сильнее всего.</p></div>
-        <div class="hstep"><span class="num">3</span><p>Свайп <b>вправо — пустить</b>, <b>влево — не пущать</b>. Медлишь — тают нервы. Три ошибки — смена провалена.</p></div>
+        <div class="hstep"><span class="num">1</span><p>Гостя читай <b>глазами</b> и <b>словами</b>: спроси, сверь со списком жильцов, при сомнении — проси показать.</p></div>
+        <div class="hstep"><span class="num">2</span><p>Вопросы злят гостя: терпение капает. Уверена без вопросов — получишь <b>премию за чутьё</b>.</p></div>
+        <div class="hstep"><span class="num">3</span><p>Свайп <b>вправо — пустить</b>, <b>влево — не пущать</b>. Три ошибки — смена провалена.</p></div>
       </div>
       <button class="modebtn career" id="btnCareer">
         <span class="mico" id="icoCareer"></span>
@@ -147,21 +141,29 @@
     </div>
   </div>
 
-  <!-- ======= БРИФ ======= -->
+  <div class="ov" id="ovGuide">
+    <div class="panel">
+      <div id="guideArt"></div>
+      <div class="ptitle" id="guideTitle"></div>
+      <div id="guideLines"></div>
+      <button class="bigbtn" id="btnGuideOk">ПОНЯТНО, К ВАХТЕ</button>
+    </div>
+  </div>
+
   <div class="ov" id="ovBrief">
     <div class="panel">
       <button class="pclose" id="btnBriefClose" aria-label="Назад в меню" title="Назад в меню (Esc)"></button>
       <div class="ptitle" id="briefTitle">СМЕНА 1</div>
       <div class="psub" id="briefSub"></div>
       <div class="briefRules"><div class="rcols"><div class="rcol" id="briefAllow"></div><div class="rcol" id="briefDeny"></div></div>
-        <div class="rhint">Подписей нет — ищи признаки на самом госте. Запрет &gt; пропуск, «всегда» &gt; всего.</div></div>
+        <div class="rhint">Подписей нет — смотри и спрашивай. Запрет &gt; пропуск, «всегда» &gt; всего.</div></div>
+      <div id="briefRes" class="hide"></div>
       <div class="bnote" id="briefNote"></div>
       <div class="bmeta" id="briefMeta"></div>
       <button class="bigbtn" id="btnStart">НА ВАХТУ</button>
     </div>
   </div>
 
-  <!-- ======= ОТЧЁТ ======= -->
   <div class="ov" id="ovReport">
     <div class="panel">
       <div id="repStamp">СДАНА</div>
@@ -178,7 +180,6 @@
     </div>
   </div>
 
-  <!-- ======= ПРОВАЛ ======= -->
   <div class="ov" id="ovFail">
     <div class="panel">
       <button class="pclose" id="btnFailClose" aria-label="Назад в меню" title="Назад в меню (Esc)"></button>
@@ -192,7 +193,6 @@
     </div>
   </div>
 
-  <!-- ======= ПОБЕДА ======= -->
   <div class="ov" id="ovVictory">
     <div class="panel dark">
       <div id="rays"></div>
@@ -206,7 +206,6 @@
     </div>
   </div>
 
-  <!-- ======= ТАБЛИЦА ЛИДЕРОВ ======= -->
   <div class="ov" id="ovBoard">
     <div class="panel">
       <button class="pclose" id="btnBoardClose" aria-label="Назад в меню" title="Назад в меню (Esc)"></button>
@@ -227,7 +226,6 @@
     </div>
   </div>
 
-  <!-- ======= ПАУЗА ======= -->
   <div class="ov" id="ovPause">
     <div class="panel dark">
       <div class="ptitle" style="color:var(--amber)">ПЕРЕКУР НА ЛАВКЕ</div>
