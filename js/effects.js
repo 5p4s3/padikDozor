@@ -1,12 +1,10 @@
 // ==========================================================================
-// effects.js — синтез звука + canvas-частицы + живой фон (окна/мотылёк/кот).
+// effects.js — звук (синтез) + частицы + живой фон.
 // ==========================================================================
 import { $, clamp, LS, makeRng, reduceMotion } from './data.js';
 
-/* ---------- звук (WebAudio, без файлов) ---------- */
 export const A = {
   ctx: null, master: null, on: LS.get('sound', true), ambT: 0,
-
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     try {
@@ -18,11 +16,7 @@ export const A = {
       this.wind();
     } catch (e) {}
   },
-  setOn(v) {
-    this.on = v; LS.set('sound', v);
-    if (this.master) this.master.gain.value = v ? 0.5 : 0;
-  },
-
+  setOn(v) { this.on = v; LS.set('sound', v); if (this.master) this.master.gain.value = v ? 0.5 : 0; },
   tone(f, dur, type, vol, glide, delay) {
     if (!this.ctx || !this.on) return;
     const t = this.ctx.currentTime + (delay || 0);
@@ -58,28 +52,26 @@ export const A = {
     lfo.connect(lg); lg.connect(g.gain);
     src.connect(f); f.connect(g); g.connect(this.master); src.start(); lfo.start();
   },
-
   stamp()    { this.noise(0.07, 1300, 0.5); this.tone(95, 0.1, 'sine', 0.55, 55); },
   doorOpen() { this.tone(190, 0.28, 'sawtooth', 0.045, 260, 0.08); this.noise(0.05, 900, 0.2, 0.3); },
   doorSlam() { this.tone(110, 0.16, 'square', 0.11, 80, 0.05); this.noise(0.13, 500, 0.4, 0.06); },
-  good(combo) {
-    const scale = [523, 587, 659, 784, 880, 1046, 1174, 1318];
-    const f = scale[Math.min(combo - 1, scale.length - 1)] || 523;
-    this.tone(f, 0.14, 'triangle', 0.22, 0, 0.1); this.tone(f * 2, 0.1, 'sine', 0.08, 0, 0.12);
-  },
-  bad()   { this.tone(330, 0.16, 'triangle', 0.2, 0, 0.08); this.tone(220, 0.3, 'triangle', 0.2, 0, 0.24); this.tone(2100, 0.05, 'sine', 0.1, 0, 0.4); this.tone(2600, 0.06, 'sine', 0.07, 0, 0.45); },
+  good(combo){ const sc = [523,587,659,784,880,1046,1174,1318]; const f = sc[Math.min(combo-1, sc.length-1)] || 523;
+    this.tone(f, 0.14, 'triangle', 0.22, 0, 0.1); this.tone(f*2, 0.1, 'sine', 0.08, 0, 0.12); },
+  bad()   { this.tone(330,0.16,'triangle',0.2,0,0.08); this.tone(220,0.3,'triangle',0.2,0,0.24); this.tone(2100,0.05,'sine',0.1,0,0.4); },
   steps() { this.noise(0.05, 420, 0.16); this.noise(0.05, 380, 0.14, 0.14); },
   tick()  { this.noise(0.03, 2200, 0.12); },
-  meow()  { this.tone(560, 0.2, 'sine', 0.12, 880, 0.05); this.tone(880, 0.28, 'sine', 0.12, 470, 0.24); },
-  jingle(){ const n = [523, 659, 784, 1046]; for (let i = 0; i < n.length; i++) this.tone(n[i], 0.22, 'triangle', 0.18, 0, i * 0.12); this.tone(1318, 0.5, 'sine', 0.1, 0, 0.5); },
-  sad()   { const n = [392, 330, 262, 196]; for (let i = 0; i < n.length; i++) this.tone(n[i], 0.3, 'triangle', 0.16, 0, i * 0.2); },
-  cricket(){ if (!this.ctx || !this.on) return; const b = 0.4 + Math.random() * 2.2; for (let i = 0; i < 3; i++) this.tone(4200 + Math.random() * 400, 0.03, 'sine', 0.018, 0, b + i * 0.07); }
+  meow()  { this.tone(560,0.2,'sine',0.12,880,0.05); this.tone(880,0.28,'sine',0.12,470,0.24); },
+  jingle(){ const n=[523,659,784,1046]; for (let i=0;i<n.length;i++) this.tone(n[i],0.22,'triangle',0.18,0,i*0.12); this.tone(1318,0.5,'sine',0.1,0,0.5); },
+  sad()   { const n=[392,330,262,196]; for (let i=0;i<n.length;i++) this.tone(n[i],0.3,'triangle',0.16,0,i*0.2); },
+  cricket(){ if(!this.ctx||!this.on) return; const b=0.4+Math.random()*2.2; for(let i=0;i<3;i++) this.tone(4200+Math.random()*400,0.03,'sine',0.018,0,b+i*0.07); },
+  blip()  { this.tone(880, 0.05, 'square', 0.06, 0, 0); this.tone(1320, 0.04, 'square', 0.04, 0, 0.05); },
+  reveal(){ this.tone(520, 0.1, 'triangle', 0.16, 900, 0); this.noise(0.06, 1600, 0.2, 0.02); },
+  grunt() { this.tone(160, 0.18, 'sawtooth', 0.1, 120, 0); },
+  guide() { this.tone(392,0.15,'triangle',0.12,0,0); this.tone(494,0.15,'triangle',0.12,0,0.14); this.tone(587,0.22,'triangle',0.12,0,0.28); }
 };
 
-/* ---------- canvas-частицы ---------- */
 const cv = $('fx'), cx = cv.getContext('2d');
 let DPR = 1, motes = [], parts = [];
-
 export function sizeCanvas() {
   const st = $('stage');
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -105,20 +97,12 @@ function initMotes() {
 }
 export function burst(x, y, color, n) {
   if (reduceMotion) n = Math.ceil(n / 3);
-  for (let i = 0; i < n; i++) parts.push({
-    x, y, vx:(Math.random()*2-1)*170, vy:-40-Math.random()*190, g:430,
-    life:.45+Math.random()*.4, t:0, r:1.6+Math.random()*2.6,
-    rot:Math.random()*6.28, vr:(Math.random()*2-1)*9, c:color, shape:0
-  });
+  for (let i = 0; i < n; i++) parts.push({ x, y, vx:(Math.random()*2-1)*170, vy:-40-Math.random()*190, g:430, life:.45+Math.random()*.4, t:0, r:1.6+Math.random()*2.6, rot:Math.random()*6.28, vr:(Math.random()*2-1)*9, c:color, shape:0 });
 }
 export function confetti(x, y, n) {
   if (reduceMotion) n = Math.ceil(n / 4);
   const cols = ['#ffb02e','#e23b2e','#3fae6a','#3f7fd9','#e0489a','#f4e8cf'];
-  for (let i = 0; i < n; i++) parts.push({
-    x: x+(Math.random()*2-1)*60, y, vx:(Math.random()*2-1)*230, vy:-120-Math.random()*260, g:300,
-    life:1.6+Math.random()*1.6, t:0, r:2.4+Math.random()*3.4,
-    rot:Math.random()*6.28, vr:(Math.random()*2-1)*12, c:cols[i%cols.length], shape:1, sway:Math.random()*6.28
-  });
+  for (let i = 0; i < n; i++) parts.push({ x: x+(Math.random()*2-1)*60, y, vx:(Math.random()*2-1)*230, vy:-120-Math.random()*260, g:300, life:1.6+Math.random()*1.6, t:0, r:2.4+Math.random()*3.4, rot:Math.random()*6.28, vr:(Math.random()*2-1)*12, c:cols[i%cols.length], shape:1, sway:Math.random()*6.28 });
 }
 export function drawParts(dt) {
   const st = $('stage');
@@ -145,35 +129,23 @@ export function drawParts(dt) {
   }
   cx.globalAlpha = 1;
 }
-
-/* ---------- живой фон ---------- */
-let winEls = [], flickT = 0, mothT = 0,
-    catState = { x:-80, next:8 + Math.random()*14, active:false };
-
+let winEls = [], flickT = 0, mothT = 0, catState = { x:-80, next:8 + Math.random()*14, active:false };
 export function buildWindows() {
   const g = $('wins'); let html = ''; const rng = makeRng(777);
-  const buildings = [
-    {x:-10,y:240,w:130,h:560},{x:120,y:310,w:100,h:500},{x:215,y:270,w:120,h:540},
-    {x:330,y:330,w:95,h:480},{x:420,y:250,w:120,h:560}
-  ];
-  for (let b = 0; b < buildings.length; b++) {
-    const B = buildings[b], cols = Math.floor((B.w-16)/22), rows = Math.floor((B.h-30)/34);
+  const B = [{x:-10,y:240,w:130,h:560},{x:120,y:310,w:100,h:500},{x:215,y:270,w:120,h:540},{x:330,y:330,w:95,h:480},{x:420,y:250,w:120,h:560}];
+  for (let b = 0; b < B.length; b++) {
+    const bb = B[b], cols = Math.floor((bb.w-16)/22), rows = Math.floor((bb.h-30)/34);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const lit = rng() < .16;
-      html += '<rect class="win' + (lit ? (rng() < .5 ? ' lit' : ' lit2 lit') : '') +
-        '" x="' + (B.x+10+c*22) + '" y="' + (B.y+14+r*34) + '" width="12" height="17" rx="1.5"/>';
+      html += '<rect class="win' + (lit ? (rng() < .5 ? ' lit' : ' lit2 lit') : '') + '" x="' + (bb.x+10+c*22) + '" y="' + (bb.y+14+r*34) + '" width="12" height="17" rx="1.5"/>';
     }
   }
   g.innerHTML = html;
   winEls = g.querySelectorAll('.win');
   let stars = ''; const srng = makeRng(42);
-  for (let i = 0; i < 40; i++)
-    stars += '<circle cx="' + (srng()*520) + '" cy="' + (srng()*220) + '" r="' + (0.5+srng()*1.1) +
-             '" fill="#e6d7b8" opacity="' + (0.2+srng()*0.5) + '"/>';
+  for (let i = 0; i < 40; i++) stars += '<circle cx="' + (srng()*520) + '" cy="' + (srng()*220) + '" r="' + (0.5+srng()*1.1) + '" fill="#e6d7b8" opacity="' + (0.2+srng()*0.5) + '"/>';
   $('stars').innerHTML = stars;
 }
-
-// screen передаётся из игрового цикла (чтобы effects не зависел от state).
 export function bgUpdate(dt, screen) {
   flickT -= dt;
   if (flickT <= 0) {
@@ -189,10 +161,8 @@ export function bgUpdate(dt, screen) {
   const my = 308 + Math.sin(mothT*2.3)*16 + Math.sin(mothT*5.1)*5;
   $('moth').setAttribute('transform', 'translate(' + mx + ' ' + my + ')');
   const cs = catState;
-  if (!cs.active) {
-    cs.next -= dt;
-    if (cs.next <= 0 && (screen === 'play' || screen === 'menu')) { cs.active = true; cs.x = -80; }
-  } else {
+  if (!cs.active) { cs.next -= dt; if (cs.next <= 0 && (screen === 'play' || screen === 'menu')) { cs.active = true; cs.x = -80; } }
+  else {
     cs.x += 62*dt;
     $('bgcat').setAttribute('transform', 'translate(' + cs.x + ' 806)');
     $('bgCatTail').setAttribute('transform', 'rotate(' + (Math.sin(cs.x*.15)*14) + ' 4 12)');
