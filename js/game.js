@@ -68,7 +68,7 @@ function verdictForV(v) {
   const T = v.truthTraits;
   if (T.indexOf('cat') >= 0 && activeRule('cat')) return { should:true, flex:false };
   for (const d of DENY) if (activeRule(d) && T.indexOf(d) >= 0) return { should:false, flex:false };
-  if (v.arch.courier && activeRule('courier')) return { should:!v.courierReal, flex:!!v.courierReal };
+  if (v.arch.courier && activeRule('courier')) return { should:false, flex:!!v.courierReal };
   if (v.livesHere) return { should:true, flex:false };
   for (const a of ALLOW) if (activeRule(a) && T.indexOf(a) >= 0) return { should:true, flex:false };
   return { should:false, flex:false };
