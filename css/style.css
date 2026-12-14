@@ -259,6 +259,11 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 @keyframes raysSpin{to{transform:translateX(-50%) rotate(360deg)}}
 @keyframes lampFlicker{0%,100%{opacity:.34}88%{opacity:.34}90%{opacity:.2}92%{opacity:.36}94%{opacity:.26}96%{opacity:.34}}
 #lampGlow{animation:lampFlicker 9s infinite}
+#repOpinion{margin-top:12px;background:var(--paper-dim);border:1.5px dashed #b7a687;border-radius:12px;padding:10px}
+#repOpinion .ot{font-size:9px;font-weight:800;letter-spacing:2px;color:#7a6a52}
+#repOpinion .ov2{font-family:var(--disp);font-size:20px;color:var(--green-deep);margin:2px 0 6px}
+#repOpinion .ov2.bad{color:var(--red-deep)}
+.opline{font-size:11px;font-weight:600;color:#5a4a34;line-height:1.45}
 @media (max-height:660px){
   .art svg{height:clamp(130px,22vh,190px)}
   .bubble{font-size:15px;padding:4px 8px}
