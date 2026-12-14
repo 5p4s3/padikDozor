@@ -343,7 +343,7 @@ function recordRun() {
   if (S.recorded) return; S.recorded = true;
   if (S.score <= 0) return;
   const mode = S.mode === 'daily' ? 'daily' : (S.endless ? 'endless' : 'career');
-  const date = boardDate(), name = playerName();
+  const date = boardDate(), name = playerName().slice(0, 18);
   localSubmit(mode, date, name, S.score);
   if (!fbReady()) return;
   const F = window.FB, u = tgUser();
