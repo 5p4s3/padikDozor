@@ -115,17 +115,31 @@ export const HERO_ART = `
 <defs><radialGradient id="hg" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#ffb02e" stop-opacity=".5"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs>
 <ellipse cx="140" cy="90" rx="130" ry="90" fill="url(#hg)"/>
 <g><rect x="34" y="150" width="212" height="11" rx="5" fill="#0b2226"/><rect x="34" y="126" width="212" height="9" rx="4" fill="#0e2c31"/>
-<rect x="44" y="160" width="10" height="38" fill="#0b2226"/><rect x="226" y="160" width="10" height="38" fill="#0b2226"/></g>
+<rect x="44" y="160" width="10" height="38" fill="#0b2226"/><rect x="226" y="160" width="10" height="38" fill="#0b2226"/>
+<rect x="42" y="112" width="8" height="48" fill="#0b2226"/><rect x="230" y="112" width="8" height="48" fill="#0b2226"/></g>
+<g transform="rotate(10 236 130)"><rect x="233" y="52" width="5" height="86" rx="2.5" fill="#6b4a2f"/><path d="M222 132 L250 132 L245 172 L227 172 Z" fill="#c9a03f"/><path d="M227 138 L245 138 M228 148 L244 148 M230 158 L242 158" stroke="#8a6a2f" stroke-width="2.5"/></g>
 <g class="pers">
 <path d="M96 150 L88 192 L192 192 L184 150 Z" fill="#7a4a68"/>
+<rect x="96" y="188" width="26" height="12" rx="6" fill="#241c14"/><rect x="158" y="188" width="26" height="12" rx="6" fill="#241c14"/>
 <path d="M100 96 Q140 82 180 96 L186 152 Q140 164 94 152 Z" fill="#155e63"/>
+<path d="M140 90 V158" stroke="#0c3b40" stroke-width="3"/>
+<circle cx="140" cy="108" r="3" fill="#ffb02e"/><circle cx="140" cy="124" r="3" fill="#ffb02e"/><circle cx="140" cy="140" r="3" fill="#ffb02e"/>
+<path d="M102 102 Q86 122 96 140" stroke="#155e63" stroke-width="15" fill="none" stroke-linecap="round"/>
+<path d="M178 102 Q194 122 184 140" stroke="#155e63" stroke-width="15" fill="none" stroke-linecap="round"/>
 <circle cx="98" cy="144" r="8" fill="#e6b48c"/><circle cx="182" cy="144" r="8" fill="#e6b48c"/>
 <path d="M116 56 Q116 30 140 30 Q164 30 164 56 L164 68 Q164 88 140 88 Q116 88 116 68 Z" fill="#e6b48c"/>
 <path d="M110 60 Q108 22 140 20 Q172 22 170 60 Q156 42 140 44 Q124 42 110 60 Z" fill="#ffb02e"/>
+<path d="M112 58 Q140 42 168 58 L166 68 Q140 52 114 68 Z" fill="#ff8a00"/>
+<path d="M132 88 l8 14 l8 -14" fill="#ffb02e"/>
+<circle cx="126" cy="34" r="2.6" fill="#fff3d0"/><circle cx="148" cy="30" r="2.6" fill="#fff3d0"/><circle cx="158" cy="44" r="2.6" fill="#fff3d0"/><circle cx="120" cy="46" r="2.6" fill="#fff3d0"/>
 <g class="eyes"><circle cx="130" cy="62" r="2.8" fill="#241c14"/><circle cx="150" cy="62" r="2.8" fill="#241c14"/></g>
-<circle cx="130" cy="62" r="8.5" fill="none" stroke="#3a2c1e" stroke-width="2.2"/><circle cx="150" cy="62" r="8.5" fill="none" stroke="#3a2c1e" stroke-width="2.2"/><path d="M138.5 62 h3" stroke="#3a2c1e" stroke-width="2.2"/>
+<circle cx="130" cy="62" r="8.5" fill="none" stroke="#3a2c1e" stroke-width="2.2"/><circle cx="150" cy="62" r="8.5" fill="none" stroke="#3a2c1e" stroke-width="2.2"/><path d="M138.5 62 h3 M121.5 60 L116 58 M158.5 60 L164 58" stroke="#3a2c1e" stroke-width="2.2"/>
+<path d="M124 50 q6 -4 12 -1 M144 49 q6 -3 12 1" stroke="#5a4632" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<path d="M140 64 q-2 6 0 8 q2 2 4 1" stroke="#c98e63" stroke-width="2" fill="none" stroke-linecap="round"/>
 <path d="M132 80 q8 -4 16 0" stroke="#5a3a28" stroke-width="2.6" fill="none" stroke-linecap="round"/>
 </g>
+<g><rect x="66" y="132" width="12" height="20" rx="4" fill="#2b8a4f"/><rect x="69" y="127" width="6" height="7" rx="2" fill="#1e5c36"/><rect x="67" y="138" width="10" height="7" rx="2" fill="#f4e8cf" opacity=".85"/></g>
+<g transform="translate(206 138)"><path class="tailslow" d="M14 10 Q26 6 22 -6" stroke="#5a5a66" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="8" rx="17" ry="11" fill="#5a5a66"/><circle cx="-12" cy="2" r="8.5" fill="#5a5a66"/><path d="M-18 -3 L-20 -12 L-13 -6 Z M-7 -4 L-5 -12 L-11 -6 Z" fill="#5a5a66"/><path d="M-16 2 q2 2 4 0 M-9 2 q2 2 4 0" stroke="#241c14" stroke-width="1.4" fill="none"/><path d="M-6 8 Q0 12 6 8" stroke="#e0489a" stroke-width="3" fill="none"/></g>
 </svg>`;
 
 export const GUIDE_ART = `
