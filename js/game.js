@@ -81,7 +81,7 @@ function reasonFor(v, playerAllowed) {
   if (!playerAllowed && v.should) {
     if (T.indexOf('cat') >= 0) return 'Кот — ВСЕГДА. Даже если он с листовками и наглый.';
     if (v.livesHere && v.keyState === 'forgot') return 'Ключ забыла, но квартира из списка — своя! Обидела жильца.';
-    if (v.livesHere) return 'Это жилец из ' + v.apt + '-й! Своих не узнала?';
+    if (v.livesHere) return 'Это жилец из ' + v.claimApt + '-й! Своих не узнала?';
     if (T.indexOf('bouquet') >= 0) return 'Цветы в руке — гость к Люсе. Пускать!';
     if (T.indexOf('master') >= 0) return 'Бейдж настоящий, мастер по заявке. Трубу кто чинить будет?';
     if (T.indexOf('child') >= 0) return 'Мелкий с мячом — ребёнок жильцов, свой даже без ключа.';
@@ -282,7 +282,7 @@ function updateDialogue(v) {
   if (!S.locked && !S.ending) for (const id of questionsFor(v)) {
     if (v.asked[id]) continue;
     const q = QUESTIONS[id];
-    html += '<button class="qchip' + (q.proof ? ' proof' : '') + '" data-q="' + id + '">' + q.label.replace('{name}', v.name) + '</button>';
+    html += '<button class="qchip' + (q.proof ? ' proof' : '') + '" data-q="' + id + '">' + q.label.replace('{name}', v.claimName) + '</button>';
   }
   dlg.innerHTML = html || '<span class="dline" style="border-style:solid;opacity:.6">больше не о чем спрашивать</span>';
   log.innerHTML = v.log.map((l) => '<div class="dline">— ' + esc(l) + '</div>').join('');
