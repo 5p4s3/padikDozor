@@ -15,9 +15,7 @@ export const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 export const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function todayStr() { const d = new Date(); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
 export function dailyLabel() { return new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
-export const CAT_ANSWERS = ['Мррр…','Мяу. (довольно)','*мурлычет и трётся о дверцу*','Мя-я-яу…','*щурится и молчит*','Пррр… (да, конечно)'];
 
-/* правила: resident = свой (ключ ИЛИ список), courier = запрет, но гибкий для своих квартир */
 export const RULES = {
   resident:{ chip:'Жилец',   rule:'Жилец дома — пускать', kind:'allow' },
   courier: { chip:'Курьер',  rule:'Курьер — не пущать',   kind:'deny', flex:true },
@@ -30,31 +28,34 @@ export const RULES = {
   child:   { chip:'Ребёнок', rule:'Ребёнок жильцов',      kind:'allow' }
 };
 
+// cost = секунды из общего таймера смены. proof-вопросы дороже.
 export const QUESTIONS = {
-  key:  { label:'Ключ есть?',     proof:true,  cost:3 },
-  who:  { label:'К кому идёте?',  proof:false, cost:2 },
-  why:  { label:'Зачем пришёл?',  proof:false, cost:2 },
-  apt:  { label:'В какую квартиру?', proof:false, cost:2 },
-  box:  { label:'Что в сумке?',   proof:true,  cost:3 },
-  badge:{ label:'Покажи бейдж',   proof:true,  cost:3 },
-  toWhom:{ label:'Кому посылка?',   proof:false, cost:2 },
+  key:   { label:'Ключ есть?',           proof:true,  cost:4 },
+  who:   { label:'К кому идёте?',        proof:false, cost:2 },
+  why:   { label:'Зачем пришёл?',        proof:false, cost:2 },
+  apt:   { label:'В какую квартиру?',    proof:false, cost:2 },
+  box:   { label:'Что в сумке?',         proof:true,  cost:4 },
+  badge: { label:'Покажи бейдж',         proof:true,  cost:4 },
+  toWhom:{ label:'Кому посылка?',        proof:false, cost:2 },
   cat1:  { label:'Ухты, {name}, много мышек наловил?', proof:false, cost:0 },
   cat2:  { label:'{name}, ты опять через окно лазил?', proof:false, cost:0 },
-  cat3:  { label:'Мур-мур, {name}, сметанки тебе?',    proof:false, cost:0 },
+  cat3:  { label:'Мур-мур, {name}, сметанки тебе?',    proof:false, cost:0 }
 };
+
+export const CAT_ANSWERS = ['Мррр…','Мяу. (довольно)','*мурлычет и трётся о дверцу*','Мя-я-яу…','*щурится и молчит*','Пррр… (да, конечно)'];
 
 export const GUIDES = {
   g1: { title:'БАБА ЗИНА ПОДСКАЗЫВАЕТ', lines:[
-    '«Ключи-то у всех СПРЯТАНЫ, милая. Не видишь ключ — ещё не значит, что его нет.»',
+    '«Ключи-то у всех СПРЯТАНЫ, милая. Не видишь — ещё не значит, что нет.»',
     '«Спроси «ключ есть?». Покажет — гляди на ключ: настоящий блестит, поддельный мутный да гнутый.»',
-    '«Коли уверена и так — не спрашивай: за чутьё домком премию платит.»'] },
+    '«Коли уверена и так — не спрашивай: за чутьё домком премию платит. Но помни: каждый вопрос — секунды из общей смены.»'] },
   g2: { title:'БАБА ЗИНА ПРО СПИСОК И КУРЬЕРОВ', lines:[
-    '«Я своих по квартирам выписала, вон под правилами. Кто назовёт квартиру из списка — свой, даже если ключ забыл.»',
-    '«Курьеров по умолчанию не пущать. НО: ежели он идёт в квартиру из списка — тут уж сама решай, жильцу посылка нужна.»',
+    '«Я своих по квартирам выписала. Кто назовёт квартиру из списка — свой, даже без ключа.»',
+    '«Курьеров по умолчанию не пущать. НО: ежели он идёт в квартиру из списка — тут уж сама решай.»',
     '«Чужак, что машет ключом, но квартиры его в списке нет — самозванец. Гони.»'] },
   g3: { title:'БАБА ЗИНА ПРО САМОЗВАНЦЕВ', lines:[
     '«Заведутся такие: ключом машут, а сами не жильцы. Сверяй квартиру и цель.»',
-    '«В конце смены жильцы выскажут тебе своё мнение. Обидишь своего — мнение упадёт. Поймаешь обманщика — поднимется.»'] }
+    '«В конце смены жильцы выскажут мнение. Обидишь своего — упадёт. Поймаешь обманщика — поднимется.»'] }
 };
 
 const RES3 = [{apt:'12',name:'Люся'},{apt:'3',name:'Михалыч'},{apt:'45',name:'Толик'}];
@@ -62,23 +63,21 @@ const RES4 = RES3.concat([{apt:'7',name:'Валентина П.'}]);
 const RES6 = RES4.concat([{apt:'21',name:'Тамара'}]);
 export const DAILY_RESIDENTS = RES6;
 
-/* mod: forgot=шанс жителя без ключа, courierLegit=шанс курьера в свою квартиру,
-        lostResident=шанс что «незнакомец» окажется жильцом, hidden/impostor/liar — с 4 дня */
 export const DAYS = [
-  { title:'ПЕРВАЯ ВАХТА', rules:['resident'], quota:8, pat:22, extra:0, dlg:1, residents:[], guide:null, mod:{},
-    note:'«Спроси «ключ есть?». Показал настоящий — пускай. Признался что нет — гони. Поддельный ключ виден глазом. Домком.»' },
-  { title:'СЛОВА И ГЛАЗА', rules:['resident','cat'], quota:10, pat:20, extra:.15, dlg:2, residents:[], guide:'g1', mod:{},
-    note:'«Котов пускать всегда. Остальных читай глазами и словами: ключ спрячан, пока не спросишь. Домком.»' },
-  { title:'КУРЬЕРСКИЙ ВОПРОС', rules:['resident','cat','courier','guitar'], quota:12, pat:18.5, extra:.3, dlg:3, residents:RES3, guide:'g2', mod:{courierLegit:.5, forgot:.3, lostResident:.25},
-    note:'«Держи список своих. Курьера в квартиру из списка можешь пустить на своё усмотрение, прочим курьерам — дверь. Гитаристов гнать. Домком.»' },
-  { title:'БУМАЖНАЯ ЧУМА', rules:['resident','cat','courier','guitar','leaflet','bouquet'], quota:13, pat:17, extra:.45, dlg:4, residents:RES4, guide:'g3', mod:{liar:true,hidden:.25,impostor:.25,courierLegit:.5,forgot:.35,lostResident:.3},
-    note:'«Листовки прячут — спрашивай «что в сумке?». Самозванцы с ключами уже в подъезде. Сверяй всё. Домком.»' },
-  { title:'СОБАЧИЙ ВОПРОС', rules:['resident','cat','courier','guitar','leaflet','bouquet','dog','master'], quota:15, pat:16, extra:.55, dlg:4, residents:RES4, guide:null, mod:{liar:true,hidden:.35,impostor:.35,courierLegit:.5,forgot:.4,lostResident:.3},
-    note:'«Псов не пущать, мастеров с бейджем пускать. Бейдж можно попросить — поддельный себя выдаст. Домком.»' },
-  { title:'ДЕТИ МАМИНЫХ ПОДРУГ', rules:['resident','cat','courier','guitar','leaflet','bouquet','dog','master','child'], quota:17, pat:15, extra:.65, dlg:4, residents:RES6, guide:null, mod:{liar:true,hidden:.45,impostor:.45,courierLegit:.55,forgot:.45,lostResident:.35},
-    note:'«Мелких пускать и без ключа. Мнение жильцов о тебе уже ходит по лавке — не роняй его. Домком.»' },
-  { title:'ГЕНЕРАЛЬНАЯ БДИТЕЛЬНОСТЬ', rules:['resident','cat','courier','guitar','leaflet','bouquet','dog','master','child'], quota:20, pat:14, extra:.8, dlg:4, residents:RES6, guide:null, mod:{liar:true,hidden:.55,impostor:.55,courierLegit:.6,forgot:.5,lostResident:.4},
-    note:'«Финал: все правила, все фокусы, самозванцы толпой. Мнение жильцов решит, легенда ты или так. Домком.»' }
+  { title:'ПЕРВАЯ ВАХТА', rules:['resident'], extra:0, dlg:1, residents:[], guide:null, mod:{},
+    note:'«Спроси «ключ есть?». Показал настоящий — пускай. Признался что нет — гони. Домком.»' },
+  { title:'СЛОВА И ГЛАЗА', rules:['resident','cat'], extra:.15, dlg:2, residents:[], guide:'g1', mod:{},
+    note:'«Котов пускать всегда. Остальных читай глазами и словами. Домком.»' },
+  { title:'КУРЬЕРСКИЙ ВОПРОС', rules:['resident','cat','courier','guitar'], extra:.3, dlg:3, residents:RES3, guide:'g2', mod:{courierLegit:.5, forgot:.3, lostResident:.25},
+    note:'«Держи список своих. Курьера в квартиру из списка можешь пустить, прочим — дверь. Домком.»' },
+  { title:'БУМАЖНАЯ ЧУМА', rules:['resident','cat','courier','guitar','leaflet','bouquet'], extra:.45, dlg:4, residents:RES4, guide:'g3', mod:{liar:true,hidden:.25,impostor:.25,courierLegit:.5,forgot:.35,lostResident:.3},
+    note:'«Листовки прячут — спрашивай «что в сумке?». Самозванцы с ключами уже тут. Домком.»' },
+  { title:'СОБАЧИЙ ВОПРОС', rules:['resident','cat','courier','guitar','leaflet','bouquet','dog','master'], extra:.55, dlg:4, residents:RES4, guide:null, mod:{liar:true,hidden:.35,impostor:.35,courierLegit:.5,forgot:.4,lostResident:.3},
+    note:'«Псов не пущать, мастеров с бейджем пускать. Домком.»' },
+  { title:'ДЕТИ МАМИНЫХ ПОДРУГ', rules:['resident','cat','courier','guitar','leaflet','bouquet','dog','master','child'], extra:.65, dlg:4, residents:RES6, guide:null, mod:{liar:true,hidden:.45,impostor:.45,courierLegit:.55,forgot:.45,lostResident:.35},
+    note:'«Мелких пускать и без ключа. Домком.»' },
+  { title:'ГЕНЕРАЛЬНАЯ БДИТЕЛЬНОСТЬ', rules:['resident','cat','courier','guitar','leaflet','bouquet','dog','master','child'], extra:.8, dlg:4, residents:RES6, guide:null, mod:{liar:true,hidden:.55,impostor:.55,courierLegit:.6,forgot:.5,lostResident:.4},
+    note:'«Финал: все правила, все фокусы, самозванцы толпой. Домком.»' }
 ];
 export const DAILY_CFG = { dlg:4, residents:DAILY_RESIDENTS, guide:null, mod:{liar:true,hidden:.4,impostor:.4,courierLegit:.5,forgot:.4,lostResident:.3} };
 
@@ -94,7 +93,7 @@ export const ARCH = [
     lines:['Три аккорда — и я ушёл!','Цой жив, а я репетирую.','Соседи оценят. В 23:00.'] },
   { id:'ads', w:2.5, need:['leaflet'], base:['leaflet'], extraPool:[], mood:'grin', purpose:'листовки',
     names:['Кирилл','Алина','Пётр'],
-    lines:['Только расклеить и уйти!','Уникальное предложение!','Скидка 90% до завтра!','Опрос населения, две минуты!'] },
+    lines:['Только расклеить и уйти!','Уникальное предложение!','Скидка 90% до завтра!','Опрос населения!'] },
   { id:'dog', w:2.5, need:['dog'], base:['dog'], extraPool:[], mood:'smile', purpose:'собака',
     names:['Марина','Олег','Даша'],
     lines:['Он не кусается. Почти.','Шарик тоже жилец!','Гав — это «пустите».'] },
@@ -119,7 +118,7 @@ export const ARCH = [
 ];
 
 export const RANKS = [[0,'СТАЖЁР ЛАВКИ'],[800,'СВОЯ У ПОДЪЕЗДА'],[2000,'ГРОЗА КУРЬЕРОВ'],[4000,'ДОМКОМ В ЗАКОНЕ'],[7000,'ЛЕГЕНДА ПОДЪЕЗДА'],[12000,'ВЕРХОВНАЯ КЛАВДИЯ']];
-export const COMMENTS_HI = ['«Идеально. Домком плачет от гордости.»','«Ни один чужак не прошёл. Лавка гудит от уважения.»','«Такую бдительность надо в рамку и на дверь.»'];
+export const COMMENTS_HI = ['«Идеально. Домком плачет от гордости.»','«Ни один чужак не прошёл. Лавка гудит от уважения.»'];
 export const COMMENTS_MID = ['«Достойно. Пара шмыгнула мимо, но подъезд стоит.»','«Хорошо сидишь. Но курьеры уже знают твоё имя.»'];
 export const COMMENTS_LOW = ['«Так себе. В подъезде пахнет чужой шаурмой.»','«Слабовато. Голуби и те бдительнее.»'];
 export const FAILS = ['Клавдия Петровна ушла пить валерьянку. Метла временно конфискована домкомом.','Домком объявил выговор. Соседи шепчутся. Кот разочарован.','Нервы — как домофон в дождь: не работают. Смена провалена.'];

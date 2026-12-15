@@ -6,6 +6,8 @@ import {
 import { personSVG, HERO_ART, GUIDE_ART } from './art.js';
 import { A, sizeCanvas, burst, confetti, drawParts, buildWindows, bgUpdate } from './effects.js';
 
+const SHIFT_DURATION = 180; // секунд на обычную смену (career/daily)
+
 const IC = {
   key:'<circle cx="7" cy="12" r="3.2"/><path d="M10.2 12H21M17 12v3M20 12v2.4"/>',
   courier:'<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>',
@@ -45,20 +47,21 @@ function initTelegramBasics() { const t = tg(); if (!t) return null; try { t.rea
   if (t.disableVerticalSwipes) t.disableVerticalSwipes(); } catch (e) {} return t; }
 
 const S = {
-  screen:'menu', mode:'career', day:1, quota:8, patBase:22, extra:0,
+  screen:'menu', mode:'career', day:1, extra:0,
   score:0, shownScore:0, dayStartScore:0, nerves:3, combo:0, bestCombo:0,
   served:0, ok:0, bad:0, visitor:null, locked:true, tut:0, endless:false,
   rules:DAYS[0].rules, rng:makeRng(Date.now() & 0xffffffff), lastV:[],
   tempo:LS.get('tempo','norm'), dailyDate:'', queue:[], endlessN:0, recorded:false, prevDailyBest:0,
-  pendingGuide:null, intuition:0, opinion:50, opDelta:0, opCount:{}
+  pendingGuide:null, intuition:0, opinion:50, opDelta:0, opCount:{},
+  shiftLeft: SHIFT_DURATION, ending: false
 };
 if (!TEMPO[S.tempo]) S.tempo = 'norm';
+
 function schedule(ms, fn) { S.queue.push({ left: ms, fn }); }
 function clearQueue() { S.queue.length = 0; }
 function cfg() { return (S.mode === 'career' && !S.endless) ? DAYS[S.day-1] : DAILY_CFG; }
 function mod() { return cfg().mod || {}; }
 const residents = () => cfg().residents || [];
-const inList = (apt) => residents().some((r) => r.apt === apt);
 
 const activeRule = (t) => S.rules.indexOf(t) >= 0;
 const DENY = ['guitar','leaflet','dog'];
@@ -98,8 +101,7 @@ function renderRules(allowEl, denyEl) {
   for (const t of S.rules) {
     const r = RULES[t];
     if (t === 'resident') { a += '<span class="rchip ok">' + icon('home',12) + 'Жилец (ключ / список)</span>'; continue; }
-    if (t === 'courier') { d += '<span class="rchip no">' + icon('courier',12) + 'Курьер — не пущать</span>';
-      d += '<span class="rchip base">' + icon('yes',12) + '…кроме квартиры из списка</span>'; continue; }
+    if (t === 'courier') { d += '<span class="rchip no">' + icon('courier',12) + 'Курьер — не пущать</span><span class="rchip base">' + icon('yes',12) + '…кроме квартиры из списка</span>'; continue; }
     const chip = '<span class="rchip ' + (r.always ? 'always' : (r.kind === 'allow' ? 'ok' : 'no')) + '">' + icon(t,12) + r.rule + '</span>';
     if (r.kind === 'allow') a += chip; else d += chip;
   }
@@ -115,7 +117,7 @@ function renderResidents() {
 function falseApt(rng, list) { for (let i = 0; i < 24; i++) { const a = String(ri(rng, 1, 60)); if (!list.some((r) => r.apt === a)) return a; } return '61'; }
 
 function genVisitor() {
-  const rng = S.rng, c = cfg(), m = mod(), pool = [];
+  const rng = S.rng, m = mod(), pool = [];
   for (const a of ARCH) {
     if (a.impostor && !(m.impostor > 0)) continue;
     let fits = true;
@@ -124,7 +126,6 @@ function genVisitor() {
   }
   let forceV = null;
   if (S.lastV.length >= 3 && S.lastV[2] === S.lastV[1] && S.lastV[1] === S.lastV[0]) forceV = !S.lastV[2];
-
   let arch = null, traits = null, tries = 0;
   while (tries < 40) {
     tries++;
@@ -141,22 +142,18 @@ function genVisitor() {
     const probe = verdictForV({ truthTraits: traits, arch, livesHere: !!arch.lives, courierReal: false });
     if (forceV === null || probe.should === forceV) break;
   }
-
   const list = residents();
   let livesHere = !!arch.lives;
   if (arch.lostMaybe && m.lostResident && rng() < m.lostResident && list.length) livesHere = true;
   if (arch.impostor) livesHere = false;
-
   let keyState;
   if (livesHere) keyState = (m.forgot && rng() < m.forgot) ? 'forgot' : 'real';
   else if (arch.impostor) keyState = rng() < .5 ? 'fake' : 'real';
   else keyState = rng() < .12 ? 'fake' : 'none';
-
   let courierReal = false, apt = null;
   if (arch.courier && activeRule('courier')) { courierReal = list.length > 0 && rng() < (m.courierLegit || 0); apt = courierReal ? pick(rng, list).apt : falseApt(rng, list); }
   else if (livesHere) apt = list.length ? pick(rng, list).apt : '12';
   else if (arch.impostor) apt = falseApt(rng, list);
-
   let hidden = null;
   if (m.hidden && rng() < m.hidden) {
     const cand = ['leaflet','master'].filter((t) => activeRule(t) && traits.indexOf(t) < 0);
@@ -171,8 +168,7 @@ function genVisitor() {
     arch, visibleTraits: traits.slice(), truthTraits, hidden, revealedHidden:false,
     livesHere, keyState, courierReal, apt,
     name: pick(rng, arch.names), line: pick(rng, arch.lines),
-    asked:{}, log:[], verified:false, artSeed:(rng() * 1e9) | 0,
-    total:0, left:0
+    asked:{}, log:[], verified:false, artSeed:(rng() * 1e9) | 0
   };
   const vd = verdictForV(vv);
   vv.should = vd.should; vv.flex = vd.flex;
@@ -194,7 +190,7 @@ function questionsFor(v) {
   });
 }
 function answerFor(v, qid) {
-    if (qid === 'cat1' || qid === 'cat2' || qid === 'cat3')
+  if (qid === 'cat1' || qid === 'cat2' || qid === 'cat3')
     return { line: pick(S.rng, CAT_ANSWERS), reveal: null };
   if (qid === 'toWhom') {
     if (v.arch.courier) {
@@ -245,13 +241,8 @@ function answerFor(v, qid) {
   return { line:'…', reveal:null };
 }
 function spawnVisitor() {
-  if (S.screen !== 'play') return;
+  if (S.screen !== 'play' || S.ending) return;
   const v = genVisitor();
-  let pat = S.patBase;
-  if (S.endless) { S.endlessN++; pat = Math.max(8, 15 - S.endlessN * 0.06); }
-  pat *= TEMPO[S.tempo];
-  if (S.mode === 'daily') pat = 16;
-  v.total = pat; v.left = pat;
   S.visitor = v; S.locked = false;
   const card = $('card');
   card.className = 'enter';
@@ -261,8 +252,6 @@ function spawnVisitor() {
     + '<div class="art">' + personSVG(makeRng(v.artSeed), v.arch, v.visibleTraits) + '</div>'
     + '<div class="vname">' + v.name + '</div>'
     + '<div class="dlg"></div><div class="dlglog"></div>'
-    + '<div class="patlabel"><span>ТЕРПЕНИЕ ГОСТЯ</span><span>спрашивай осторожно…</span></div>'
-    + '<div class="pat"><i></i></div>'
     + '<div class="stamp s-allow">ПУСТИТЬ</div><div class="stamp s-deny">НЕ ПУЩАТЬ</div>';
   void card.offsetWidth;
   card.classList.remove('enter');
@@ -278,7 +267,7 @@ function updateDialogue(v) {
   const dlg = card.querySelector('.dlg'), log = card.querySelector('.dlglog'), tell = card.querySelector('.tell');
   if (tell) tell.classList.toggle('gone', !v.hidden || v.revealedHidden);
   let html = '';
-  if (!S.locked) for (const id of questionsFor(v)) {
+  if (!S.locked && !S.ending) for (const id of questionsFor(v)) {
     if (v.asked[id]) continue;
     const q = QUESTIONS[id];
     html += '<button class="qchip' + (q.proof ? ' proof' : '') + '" data-q="' + id + '">' + q.label.replace('{name}', v.name) + '</button>';
@@ -286,18 +275,13 @@ function updateDialogue(v) {
   dlg.innerHTML = html || '<span class="dline" style="border-style:solid;opacity:.6">больше не о чем спрашивать</span>';
   log.innerHTML = v.log.map((l) => '<div class="dline">— ' + esc(l) + '</div>').join('');
 }
-function updatePatience(v) {
-  const bar = $('card').querySelector('.pat i'); if (!bar) return;
-  const k = clamp(v.left / v.total, 0, 1);
-  bar.style.width = (k * 100) + '%';
-  bar.className = k < .25 ? 'danger' : (k < .55 ? 'warn' : '');
-}
 function ask(qid) {
-  if (S.screen !== 'play' || S.locked || !S.visitor) return;
+  if (S.screen !== 'play' || S.locked || !S.visitor || S.ending) return;
   const v = S.visitor;
   if (v.asked[qid]) return;
   const q = QUESTIONS[qid];
-  v.asked[qid] = true; v.left -= q.cost;
+  v.asked[qid] = true;
+  if (q.cost > 0 && !S.endless) S.shiftLeft -= q.cost;
   const res = answerFor(v, qid);
   if (q.proof) v.verified = true;
   if (res.reveal) {
@@ -306,14 +290,13 @@ function ask(qid) {
     A.reveal();
   } else A.blip();
   v.log.push(res.line);
-  updateArt(v); updateDialogue(v); updatePatience(v);
+  updateArt(v); updateDialogue(v);
   haptic('tap');
-  if (v.left <= 0) timeoutVisitor();
 }
 function renderTut() {
   const hint = $('tutHint'), no = $('btnNo'), yes = $('btnYes');
   no.classList.remove('coach'); yes.classList.remove('coach');
-  if (S.tut > 0 && S.visitor && !S.locked) {
+  if (S.tut > 0 && S.visitor && !S.locked && !S.ending) {
     hint.classList.remove('hide');
     if (S.visitor.should) { hint.textContent = 'Показал настоящий ключ — свой! Свайп вправо →'; yes.classList.add('coach'); }
     else { hint.textContent = 'Ключа нет или мутный — чужак. Свайп влево ←'; no.classList.add('coach'); }
@@ -324,12 +307,22 @@ function renderHud() {
   $('comboVal').textContent = '×' + S.combo;
   const cw = $('comboWrap');
   cw.classList.toggle('hot', S.combo > 0); cw.classList.toggle('fire', S.combo >= 5);
-  $('progressVal').textContent = S.endless ? ('' + S.served) : (S.served + '/' + S.quota);
+  $('progressVal').textContent = S.served;
   let h = '';
   for (let i = 0; i < 3; i++) h += icon('heart', 20, i < S.nerves ? '' : 'dead');
   $('nerves').innerHTML = h;
+  renderShiftTimer();
   const pill = $('dayPill');
   if (S.screen === 'play' || S.screen === 'pause') pill.textContent = S.mode === 'daily' ? 'ДЕЖУРСТВО' : (S.endless ? 'ВАХТА ∞' : 'СМЕНА ' + S.day + '/7');
+}
+function renderShiftTimer() {
+  const el = $('shiftTimer');
+  if (S.endless) { el.textContent = '∞'; el.classList.remove('danger', 'warn'); return; }
+  const t = Math.max(0, Math.ceil(S.shiftLeft));
+  const m = Math.floor(t/60), s = t%60;
+  el.textContent = m + ':' + String(s).padStart(2, '0');
+  el.classList.toggle('danger', t <= 30);
+  el.classList.toggle('warn', t > 30 && t <= 60);
 }
 function renderSoundBtn() { const b = $('btnSound'); b.innerHTML = icon(A.on?'sndOn':'sndOff',20); b.classList.toggle('off',!A.on); b.setAttribute('aria-pressed',A.on?'true':'false'); b.title = A.on?'Звук включён':'Звук выключен'; }
 function renderHapticBtn() { const b = $('btnHaptic'); b.innerHTML = icon(H.on?'vibOn':'vibOff',20); b.classList.toggle('off',!H.on); b.setAttribute('aria-pressed',H.on?'true':'false'); b.title = H.on?'Вибрация включена':'Вибрация выключена'; }
@@ -341,7 +334,6 @@ function showVerdict(text, err) { const bar = $('verdictBar'); bar.innerHTML = i
 function clearVerdict() { $('verdictBar').classList.remove('show'); if (verdictTimer) { clearTimeout(verdictTimer); verdictTimer = null; } }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); if (t._tm) clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2400); }
 
-/* ---------- мнение жильцов ---------- */
 function opinionEvent(v, allowed) {
   const T = v.truthTraits;
   const hasDeny = DENY.some((d) => activeRule(d) && T.indexOf(d) >= 0);
@@ -356,7 +348,7 @@ function opinionEvent(v, allowed) {
   return allowed ? { d:-2, k:'strMiss' } : { d:+1, k:'strOk' };
 }
 const OP_TEXT = {
-  resOk:'свох пустила по делу', resNo:'своих обидела', liarCatch:'обманщиков поймала', liarMiss:'обманщиков пропустила',
+  resOk:'своих пустила по делу', resNo:'своих обидела', liarCatch:'обманщиков поймала', liarMiss:'обманщиков пропустила',
   legitOk:'курьеров в свои квартиры пустила', legitNo:'курьеров в свои квартиры завернула',
   ruleOk:'нарушителей завернула', ruleMiss:'нарушителей пропустила',
   guestOk:'гостей пустила', guestNo:'гостей обидела', strOk:'чужаков завернула', strMiss:'чужаков пропустила'
@@ -476,32 +468,31 @@ function resetRun() { S.score=0; S.shownScore=0; S.bestCombo=0; S.lastV=[]; S.re
 function resetDay() { S.opDelta = 0; S.opCount = {}; }
 function startCareer() { S.mode='career'; S.endless=false; S.day=1; resetRun(); S.rng = makeRng((Date.now() ^ 0x9e3779b9) >>> 0); briefDay(); }
 function startDaily() { S.mode='daily'; S.endless=false; S.dailyDate=todayStr(); resetRun(); S.rng = makeRng(hashStr('pdz_' + S.dailyDate));
-  S.rules=DAYS[6].rules.slice(); S.quota=15; S.patBase=16; S.extra=.7; S.tut=0;
+  S.rules=DAYS[6].rules.slice(); S.extra=.7; S.tut=0;
   $('briefTitle').textContent='ДЕЖУРСТВО ДНЯ'; $('briefTitle').style.color='#c22e7d';
   $('briefSub').textContent=dailyLabel()+' · одинаковые гости у всех игроков';
   renderRules($('briefAllow'), $('briefDeny')); renderResidents();
-  $('briefNote').textContent='«Все правила разом, 15 гостей, самозванцы на месте. Домком.»';
-  $('briefMeta').innerHTML='<span>15 ГОСТЕЙ</span><span>~16 СЕК</span><span>3 НЕРВА</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
+  $('briefNote').textContent='«Все правила разом, самозванцы на месте. 3 минуты. Домком.»';
+  $('briefMeta').innerHTML='<span>'+SHIFT_DURATION+' СЕК</span><span>3 НЕРВА</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
   $('btnStart').textContent='НА ДЕЖУРСТВО'; S.pendingGuide=null; show('brief'); }
 function startEndless() { S.mode='career'; S.endless=true; S.endlessN=0; resetRun(); S.rng = makeRng((Date.now() ^ 0x51ed270b) >>> 0);
-  S.rules=DAYS[6].rules.slice(); S.quota=Infinity; S.patBase=15; S.extra=.8; S.tut=0;
+  S.rules=DAYS[6].rules.slice(); S.extra=.8; S.tut=0;
   $('briefTitle').textContent='СВЕРХУРОЧНАЯ ВАХТА'; $('briefTitle').style.color='#2b5fae';
-  $('briefSub').textContent='бесконечный поток · темп нарастает';
+  $('briefSub').textContent='бесконечный поток · без таймера';
   renderRules($('briefAllow'), $('briefDeny')); renderResidents();
-  $('briefNote').textContent='«Пенсия отменяется. Гости идут, пока ты стоишь. Домком.»';
-  $('briefMeta').innerHTML='<span>∞ ГОСТЕЙ</span><span>ТЕМП ↑</span><span>3 НЕРВА</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
+  $('briefNote').textContent='«Пенсия отменяется. Гости идут, пока ты стоишь. Три ошибки — всё. Домком.»';
+  $('briefMeta').innerHTML='<span>БЕЗ ЛИМИТА</span><span>ДО 3 ОШИБОК</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
   $('btnStart').textContent='НА ВАХТУ ∞'; S.pendingGuide=null; show('brief'); }
 function briefDay() {
   const d = DAYS[S.day-1];
-  S.rules=d.rules.slice(); S.quota=d.quota; S.patBase=d.pat; S.extra=d.extra;
+  S.rules=d.rules.slice(); S.extra=d.extra;
   S.tut = (S.day === 1) ? 2 : 0;
   S.pendingGuide = d.guide || null;
   $('briefTitle').textContent='СМЕНА '+S.day+'/7'; $('briefTitle').style.color='';
   $('briefSub').textContent=d.title;
   renderRules($('briefAllow'), $('briefDeny')); renderResidents();
   $('briefNote').textContent=d.note;
-  const pat = Math.round(d.pat * TEMPO[S.tempo] * 10) / 10;
-  $('briefMeta').innerHTML='<span>'+d.quota+' ГОСТЕЙ</span><span>~'+pat+' СЕК</span><span>3 НЕРВА</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
+  $('briefMeta').innerHTML='<span>'+SHIFT_DURATION+' СЕК</span><span>3 НЕРВА</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
   $('btnStart').textContent='НА ВАХТУ';
   show('brief');
 }
@@ -509,6 +500,8 @@ function beginShift() {
   clearQueue(); resetDay();
   S.nerves=3; S.served=0; S.ok=0; S.bad=0; S.combo=0;
   S.dayStartScore=S.score; S.visitor=null; S.locked=true;
+  S.ending = false;
+  S.shiftLeft = S.endless ? Infinity : SHIFT_DURATION;
   renderRules($('rulesAllow'), $('rulesDeny')); renderRules($('pauseAllow'), $('pauseDeny')); renderResidents();
   $('card').className='gone';
   show('play'); S.screen='play';
@@ -516,26 +509,42 @@ function beginShift() {
   renderHud();
   schedule(420, spawnVisitor);
 }
-function endDay() {
+
+function endShift() {
+  if (S.ending || S.screen !== 'play') return;
+  S.ending = true;
+  S.locked = true;
+  $('actions').classList.add('locked');
+  clearVerdict();
+  cancelDrag();
+  if (S.visitor) {
+    const card = $('card');
+    card.classList.add('leave');
+    schedule(450, () => { card.classList.add('gone'); S.visitor = null; finishShift(); });
+  } else finishShift();
+}
+function finishShift() {
   if (S.mode === 'daily') { S.prevDailyBest = LS.get('daily_' + S.dailyDate, 0); recordRun(); }
   saveBest(); A.jingle();
   const st = $('stage').getBoundingClientRect();
   confetti(st.width/2, st.height*0.3, 70);
   schedule(750, () => { buildReport(); show('report'); });
 }
+
 function buildReport() {
   const daily = S.mode === 'daily';
   $('repTitle').textContent = daily ? 'ДЕЖУРСТВО СДАНО' : 'ВЕЧЕРНИЙ ОТЧЁТ';
   $('repSub').textContent = daily ? dailyLabel() : ('Смена '+S.day+'/7 · '+DAYS[S.day-1].title);
   const acc = S.served > 0 ? S.ok / S.served : 0;
   $('repRows').innerHTML = ''
-    + '<div class="rrow"><span>Верных решений</span><b>'+S.ok+'/'+S.served+'</b></div>'
+    + '<div class="rrow"><span>Обработано гостей</span><b>'+S.served+'</b></div>'
+    + '<div class="rrow"><span>Верных решений</span><b>'+S.ok+'</b></div>'
+    + '<div class="rrow"><span>Ошибок</span><b>'+S.bad+'</b></div>'
     + '<div class="rrow"><span>Лучший раж</span><b>×'+S.bestCombo+'</b></div>'
     + '<div class="rrow"><span>Премий за чутьё</span><b>'+S.intuition+'</b></div>'
     + '<div class="rrow"><span>Нервы уцелели</span><b>'+S.nerves+'/3</b></div>'
     + '<div class="rrow total"><span>Авторитет за смену</span><b>+'+(S.score-S.dayStartScore)+'</b></div>'
     + '<div class="rrow total"><span>Всего авторитета</span><b>'+S.score+'</b></div>';
-  // мнение жильцов
   const lines = Object.keys(S.opCount).filter((k) => S.opCount[k] > 0 && OP_TEXT[k])
     .slice(0, 5).map((k) => '<div class="opline">· ' + OP_TEXT[k] + ': ' + S.opCount[k] + '</div>').join('');
   const op = $('repOpinion');
@@ -579,7 +588,7 @@ function victory() {
 
 function cardCenter() { const st = $('stage').getBoundingClientRect(), c = $('card').getBoundingClientRect(); return { x: c.left-st.left+c.width/2, y: c.top-st.top+c.height/2 }; }
 function decide(allowed) {
-  if (S.screen !== 'play' || S.locked || !S.visitor) return;
+  if (S.screen !== 'play' || S.locked || !S.visitor || S.ending) return;
   S.locked = true; $('actions').classList.add('locked'); renderTut(); cancelDrag();
   const v = S.visitor, correct = v.flex ? true : (allowed === v.should);
   const card = $('card');
@@ -595,13 +604,11 @@ function decide(allowed) {
   const ev = applyOpinion(v, allowed);
   if (correct) {
     S.ok++; S.combo++; if (S.combo > S.bestCombo) S.bestCombo = S.combo;
-    const speed = Math.round(50 * (v.left / v.total));
-    let pts = 100 + Math.min(S.combo-1, 15)*15 + speed;
+    let pts = 100 + Math.min(S.combo-1, 15)*15;
     if (!v.verified && !v.arch.solo) { pts += 50; S.intuition++; floater('ЧУТЬЁ +50', false); }
     S.score += pts;
     floater('+' + pts, false);
     A.good(S.combo); haptic('ok');
-    if (speed > 35) { const w = $('cardWrap'); w.classList.remove('pulse'); void w.offsetWidth; w.classList.add('pulse'); }
     if (v.flex) showVerdict(allowed ? 'Курьер в свою квартиру — ну пусть, житель с посылкой.' : 'Курьера завернула: порядок, но житель остался без посылки.', false);
     else if (v.tricky) showVerdict(v.arch.impostor ? 'Самозванец распознан. Лавка аплодирует.' : (v.keyState === 'fake' ? 'Поддельный ключ не провёл тебя. Правильно!' : (v.keyState === 'forgot' ? 'Свой без ключа — распознала по списку. Правильно!' : 'Скрытое не укрылось. Правильно!')), false);
   } else {
@@ -617,28 +624,16 @@ function decide(allowed) {
   schedule(170, () => card.classList.add(allowed ? 'fly-r' : 'fly-l'));
   schedule(620, () => {
     card.classList.add('gone');
+    S.visitor = null;
     if (S.nerves <= 0) { failRun(); return; }
-    if (S.served >= S.quota) { endDay(); return; }
+    if (!S.endless && S.shiftLeft <= 0) { endShift(); return; }
     spawnVisitor();
   });
-}
-function timeoutVisitor() {
-  if (S.locked || !S.visitor) return;
-  S.locked = true; $('actions').classList.add('locked'); renderTut(); cancelDrag();
-  if (S.tut > 0) S.tut--;
-  S.served++; S.bad++; S.combo = 0; S.nerves--;
-  floater('−НЕРВ', true); A.bad(); haptic('bad');
-  showVerdict('Допрашивалась! Гость дождался и ушёл. Решай быстрее.', true);
-  const st = $('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
-  $('card').classList.add('leave');
-  renderHud(); heartLoss();
-  schedule(520, () => { $('card').classList.add('gone');
-    if (S.nerves <= 0) { failRun(); return; } if (S.served >= S.quota) { endDay(); return; } spawnVisitor(); });
 }
 
 function shareText() {
   const mode = S.mode === 'daily' ? ('Дежурство дня ' + dailyLabel()) : (S.endless ? 'Сверхурочная вахта' : 'Карьера, смена ' + S.day + '/7');
-  let txt = '👵 ПОДЪЕЗДНЫЙ ДОЗОР\n' + mode + ': ' + S.score + ' авторитета\nРанг: «' + rankFor(S.score) + '» · мнение жильцов ' + S.opinion + '/100';
+  let txt = '👵 ПОДЪЕЗДНЫЙ ДОЗОР\n' + mode + ': ' + S.score + ' авторитета · ' + S.served + ' гостей\nРанг: «' + rankFor(S.score) + '» · мнение жильцов ' + S.opinion + '/100';
   if (S.tempo === 'turbo' && S.mode !== 'daily') txt += '\nРежим: 🔥 ТУРБО';
   txt += '\nСлабо переплюнуть Клавдию Петровну?';
   if (location.protocol === 'http:' || location.protocol === 'https:') txt += '\n' + location.href;
@@ -657,7 +652,7 @@ function cancelDrag() { if (!drag.on) return; drag.on = false; try { card.releas
 function bindDrag() {
   card.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.dlg')) return;
-    if (S.screen !== 'play' || S.locked || !S.visitor) return;
+    if (S.screen !== 'play' || S.locked || !S.visitor || S.ending) return;
     if (drag.on) return;
     drag.on = true; drag.id = e.pointerId; drag.x0 = e.clientX; drag.y0 = e.clientY; drag.t0 = performance.now(); drag.dx = 0;
     card.classList.add('drag');
@@ -665,7 +660,7 @@ function bindDrag() {
   });
   card.addEventListener('pointermove', (e) => {
     if (!drag.on || e.pointerId !== drag.id) return;
-    if (S.locked || !S.visitor) { cancelDrag(); return; }
+    if (S.locked || !S.visitor || S.ending) { cancelDrag(); return; }
     drag.dx = e.clientX - drag.x0;
     const dy = (e.clientY - drag.y0) * 0.18;
     card.style.transform = 'translate(' + drag.dx + 'px,' + dy + 'px) rotate(' + (drag.dx*0.06) + 'deg)';
@@ -755,13 +750,12 @@ function loop(now) {
   if (document.hidden) return;
   if (S.screen === 'play') {
     for (let i = S.queue.length - 1; i >= 0; i--) { S.queue[i].left -= dt*1000; if (S.queue[i].left <= 0) { const fn = S.queue[i].fn; S.queue.splice(i,1); fn(); } }
-    if (S.visitor && !S.locked && S.tut === 0) {
-      const v = S.visitor, prev = v.left;
-      v.left -= dt;
-      updatePatience(v);
-      if (v.left < 4.2 && Math.ceil(prev) !== Math.ceil(v.left) && v.left > 0) A.tick();
-      if (v.left <= 0) timeoutVisitor();
+    // тикаем общий таймер (только в не-бесконечных режимах и пока не в процессе завершения)
+    if (!S.endless && !S.ending) {
+      S.shiftLeft -= dt;
+      if (S.shiftLeft <= 0) { S.shiftLeft = 0; endShift(); }
     }
+    renderShiftTimer();
   }
   S.shownScore += (S.score - S.shownScore) * Math.min(1, dt*9);
   if (Math.abs(S.score - S.shownScore) < 1) S.shownScore = S.score;

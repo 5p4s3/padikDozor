@@ -1,8 +1,6 @@
 /* ==========================================================================
    Подъездный Дозор — стили
    ========================================================================== */
-
-/* ---------- токены ---------- */
 :root{
   --ink:#0d1b1e; --ink2:#0a2226; --paint:#155e63; --paint-deep:#0c3b40; --paint-lite:#1e7f86;
   --paper:#f4e8cf; --paper-dim:#e6d7b8; --paper-line:#d8c9a8; --pink-ink:#2a2018;
@@ -15,8 +13,6 @@
   --body:'Golos Text',system-ui,sans-serif;
   --hand:'Caveat',cursive;
 }
-
-/* ---------- база ---------- */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
 body{
@@ -35,7 +31,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 *{scrollbar-width:thin;scrollbar-color:var(--amber) var(--paint-deep)}
 .hide{display:none !important}
 
-/* ---------- сцена / каркас ---------- */
 #stage{position:relative;margin:0 auto;width:100%;max-width:520px;height:100vh;height:100dvh;overflow:hidden;
   display:grid;grid-template-rows:auto auto auto 1fr auto;
   box-shadow:0 0 0 1px rgba(255,176,46,.12), 0 0 80px rgba(0,0,0,.6);}
@@ -46,7 +41,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .win.lit{fill:#ffb02e}
 .win.lit2{fill:#ffd98a}
 
-/* ---------- верх ---------- */
 #topbar{position:relative;z-index:70;display:flex;align-items:center;gap:8px;
   padding:calc(8px + env(safe-area-inset-top)) 10px 8px;
   background:linear-gradient(180deg, rgba(10,34,38,.92), rgba(10,34,38,.55) 80%, transparent);}
@@ -61,10 +55,12 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .ibtn svg{width:20px;height:20px}
 .ibtn.off{color:var(--cream-dim);border-color:rgba(201,189,163,.25)}
 
-/* ---------- HUD ---------- */
 #hud{position:relative;z-index:10;display:flex;align-items:center;gap:8px;padding:2px 12px 6px}
 .hbox{background:rgba(12,59,64,.82);border:1px solid rgba(255,176,46,.22);border-radius:12px;padding:5px 10px;backdrop-filter:blur(3px)}
 .hlabel{font-size:8.5px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim)}
+#shiftTimer{font-family:var(--disp);font-size:17px;color:var(--amber);line-height:1.1;text-shadow:0 0 14px rgba(255,176,46,.4);transition:color .3s, text-shadow .3s}
+#shiftTimer.warn{color:var(--amber-hot);text-shadow:0 0 14px rgba(255,138,0,.5)}
+#shiftTimer.danger{color:var(--red);text-shadow:0 0 14px rgba(226,59,46,.6);animation:patBlink .5s steps(2) infinite}
 #scoreVal{font-family:var(--disp);font-size:17px;color:var(--amber);line-height:1.1;text-shadow:0 0 14px rgba(255,176,46,.4)}
 #comboWrap{display:flex;align-items:center;gap:5px;opacity:.35;transition:opacity .25s}
 #comboWrap.hot{opacity:1}
@@ -78,7 +74,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 #nerves svg.hit{animation:heartHit .5s ease}
 #progressVal{font-weight:800;font-size:12px;color:var(--cream)}
 
-/* ---------- правила + список своих ---------- */
 #rulesBox{position:relative;z-index:10;margin:0 12px 6px;background:rgba(12,59,64,.82);border:1px solid rgba(255,176,46,.22);
   border-radius:12px;padding:6px 10px 7px;backdrop-filter:blur(3px)}
 #rulesTitle{font-size:8.5px;font-weight:800;letter-spacing:2px;color:var(--cream-dim);margin-bottom:4px;display:flex;justify-content:space-between}
@@ -96,7 +91,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 #resRow .rl,#briefRes .rl{font-size:8.5px;font-weight:800;letter-spacing:1.5px;color:var(--amber)}
 .reschip{font-size:10px;font-weight:700;background:rgba(63,127,217,.16);color:#a9c8f2;border:1px solid rgba(63,127,217,.5);border-radius:8px;padding:2px 7px}
 
-/* ---------- поле / карточка гостя ---------- */
 #playfield{position:relative;z-index:10;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 12px}
 #cardWrap{position:relative;width:min(320px,92%);height:100%;max-height:480px;display:flex;align-items:center;justify-content:center}
 #cardWrap.pulse{animation:zoomPulse .3s ease}
@@ -125,7 +119,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .keyglint{animation:glint 1.7s ease-in-out infinite}
 .vname{font-weight:800;font-size:15px;text-align:center;margin-top:4px}
 
-/* ---------- допрос ---------- */
 .dlg{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:7px}
 .qchip{border:1.5px solid #c4b394;background:#fffdf6;color:#5a4a34;font-family:var(--body);font-weight:700;font-size:10.5px;
   border-radius:9px;padding:4px 9px;cursor:pointer;transition:transform .1s, background .2s}
@@ -138,12 +131,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
   font-family:var(--disp);font-size:15px;display:grid;place-items:center;animation:coachPulse 1s infinite;z-index:5}
 .tell.gone{display:none}
 
-/* ---------- терпение / штампы ---------- */
-.patlabel{font-size:8px;font-weight:800;letter-spacing:2px;color:#8a7a5e;display:flex;justify-content:space-between;margin-top:8px}
-.pat{height:8px;background:#d9c9a6;border-radius:6px;overflow:hidden;border:1px solid #c4b394;margin-top:2px}
-.pat i{display:block;height:100%;width:100%;border-radius:6px;background:var(--green);transition:background .3s}
-.pat i.warn{background:var(--amber)}
-.pat i.danger{background:var(--red);animation:patBlink .5s steps(2) infinite}
 .stamp{position:absolute;top:34%;left:50%;font-family:var(--disp);font-size:clamp(17px,5.4vw,23px);letter-spacing:2px;
   padding:7px 14px;border-radius:9px;border:3.5px solid;opacity:0;pointer-events:none;white-space:nowrap;
   background:rgba(244,232,207,.88);box-shadow:0 4px 18px rgba(0,0,0,.25)}
@@ -151,7 +138,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .s-deny{color:var(--red-deep);border-color:var(--red-deep);transform:translate(-50%,-50%) rotate(11deg)}
 .stamp.slam{opacity:1 !important;animation:stampSlam .16s cubic-bezier(.2,2,.4,1)}
 
-/* ---------- floaters / verdict / подсказка ---------- */
 #floaters{position:absolute;inset:0;pointer-events:none;z-index:35}
 .pop{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-family:var(--disp);font-size:22px;color:var(--amber);
   text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 18px rgba(255,176,46,.6);animation:rise .95s ease-out forwards}
@@ -172,7 +158,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
   font-weight:800;font-size:12px;padding:7px 14px;border-radius:20px;box-shadow:0 6px 20px rgba(255,176,46,.4);
   animation:hintBounce 1s ease-in-out infinite;white-space:nowrap;pointer-events:none}
 
-/* ---------- кнопки решений ---------- */
 #actions{position:relative;z-index:10;display:flex;gap:10px;align-items:stretch;
   padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
 #actions.locked .abtn{opacity:.45;pointer-events:none}
@@ -186,7 +171,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .abtn.coach{animation:coachPulse .8s ease-in-out infinite}
 #swipeHint{align-self:center;font-size:9px;font-weight:700;letter-spacing:1px;color:var(--cream-dim);text-align:center;line-height:1.5;flex:none}
 
-/* ---------- оверлеи / панели ---------- */
 .ov{position:absolute;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;
   padding:calc(66px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
   background:rgba(10,27,30,.78);backdrop-filter:blur(4px)}
@@ -218,14 +202,12 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .pclose:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,176,46,.6)}
 #ovBrief .ptitle,#ovBrief .psub{padding:0 42px}
 
-/* ---------- гайд бабы Зины ---------- */
 #guideArt{display:flex;justify-content:center;margin:-4px 0 4px}
 #guideArt svg{width:110px;height:auto}
 #guideLines{margin-top:10px;display:grid;gap:7px}
 .gline{font-family:var(--hand);font-size:18px;line-height:1.25;color:#4a3a26;background:#fffdf6;
   border:1.5px solid var(--paper-line);border-radius:10px;padding:7px 11px;transform:rotate(-.4deg)}
 
-/* ---------- таблица лидеров ---------- */
 .blist{margin-top:12px;display:grid;gap:6px;max-height:44vh;overflow-y:auto;padding-right:4px}
 .brow{display:flex;align-items:center;gap:10px;background:var(--paper-dim);border:1.5px solid #c4b394;border-radius:11px;padding:7px 10px}
 .brow .rk{font-family:var(--disp);font-size:13px;width:26px;text-align:center;color:#7a6a52;flex:none}
@@ -245,7 +227,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .bempty{text-align:center;font-family:var(--hand);font-size:18px;color:#7a6a52;padding:18px 0}
 .boardTabs{margin-top:12px;justify-content:center}
 
-/* ---------- меню ---------- */
 #heroArt{display:flex;justify-content:center;margin:-4px 0 2px}
 #heroArt svg{width:min(280px,80%);height:auto;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
 #menuTitle{font-family:var(--disp);text-align:center;line-height:1.05;margin-top:2px}
@@ -283,7 +264,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .seg button.on{background:var(--amber);color:var(--ink)}
 #menuFoot{margin-top:14px;text-align:center;font-family:var(--hand);font-size:16px;color:var(--cream-dim)}
 
-/* ---------- бриф / отчёт ---------- */
 .briefRules{margin-top:12px;background:var(--paper-dim);border-radius:12px;padding:10px;border:1.5px dashed #b7a687}
 .briefRules .rcols{gap:10px}
 .briefRules .rchip.ok{background:rgba(43,138,79,.14);color:var(--green-deep);border-color:var(--green-deep)}
@@ -314,7 +294,6 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 #repOpinion .ov2.bad{color:var(--red-deep)}
 .opline{font-size:11px;font-weight:600;color:#5a4a34;line-height:1.45}
 
-/* ---------- победа / провал ---------- */
 #ovVictory .panel{text-align:center;overflow:hidden}
 #rays{position:absolute;top:-140px;left:50%;width:560px;height:560px;transform:translateX(-50%);opacity:.35;pointer-events:none;
   background:conic-gradient(from 0deg, transparent 0 14deg, rgba(255,176,46,.5) 14deg 22deg, transparent 22deg 40deg, rgba(224,72,154,.45) 40deg 48deg, transparent 48deg 360deg);
@@ -330,13 +309,11 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 #failText{margin-top:10px;font-size:13px;font-weight:600;line-height:1.45;text-align:center;color:#5a4a34}
 #failNear{margin-top:10px;text-align:center;font-weight:800;font-size:12px;color:var(--amber-hot)}
 
-/* ---------- toast ---------- */
 #toast{position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);z-index:85;
   background:var(--paper);color:var(--pink-ink);font-weight:700;font-size:12.5px;padding:9px 16px;border-radius:22px;
   box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.3s;max-width:88%;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* ---------- анимации ---------- */
 #stage.shake{animation:shake .32s ease}
 @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,-1px)}80%{transform:translate(3px,2px)}}
 @keyframes zoomPulse{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
