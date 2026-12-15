@@ -1,12 +1,12 @@
 import {
   $, clamp, LS, esc, makeRng, hashStr, pick, ri, reduceMotion, todayStr, dailyLabel,
   RULES, DAYS, DAILY_CFG, ARCH, QUESTIONS, GUIDES, RANKS,
-  COMMENTS_HI, COMMENTS_MID, COMMENTS_LOW, FAILS, TEMPO, CAT_ANSWERS
+  COMMENTS_HI, COMMENTS_MID, COMMENTS_LOW, FAILS, TEMPO, CAT_ANSWERS, NAME_POOL, RESIDENT_CLAIMS
 } from './data.js';
 import { personSVG, HERO_ART, GUIDE_ART } from './art.js';
 import { A, sizeCanvas, burst, confetti, drawParts, buildWindows, bgUpdate } from './effects.js';
 
-const SHIFT_DURATION = 180; // секунд на обычную смену (career/daily)
+const SHIFT_DURATION = 30; // секунд на обычную смену (career/daily)
 
 const IC = {
   key:'<circle cx="7" cy="12" r="3.2"/><path d="M10.2 12H21M17 12v3M20 12v2.4"/>',
@@ -142,33 +142,52 @@ function genVisitor() {
     const probe = verdictForV({ truthTraits: traits, arch, livesHere: !!arch.lives, courierReal: false });
     if (forceV === null || probe.should === forceV) break;
   }
+
   const list = residents();
+  const hasList = list.length > 0;
   let livesHere = !!arch.lives;
-  if (arch.lostMaybe && m.lostResident && rng() < m.lostResident && list.length) livesHere = true;
+  if (arch.lostMaybe && rng() < (m.lostResident || 0)) livesHere = true;
   if (arch.impostor) livesHere = false;
-  let keyState;
-  if (livesHere) keyState = (m.forgot && rng() < m.forgot) ? 'forgot' : 'real';
-  else if (arch.impostor) keyState = rng() < .5 ? 'fake' : 'real';
-  else keyState = rng() < .12 ? 'fake' : 'none';
-  let courierReal = false, apt = null;
-  if (arch.courier && activeRule('courier')) { courierReal = list.length > 0 && rng() < (m.courierLegit || 0); apt = courierReal ? pick(rng, list).apt : falseApt(rng, list); }
-  else if (livesHere) apt = list.length ? pick(rng, list).apt : '12';
-  else if (arch.impostor) apt = falseApt(rng, list);
+
+  let claimName, claimApt, keyState, courierReal = false;
+
+  if (livesHere) {
+    if (hasList) { const e = pick(rng, list); claimName = e.name; claimApt = e.apt; }
+    else { claimName = pick(rng, NAME_POOL); claimApt = String(ri(rng, 1, 60)); }
+    keyState = (hasList && m.forgot && rng() < m.forgot) ? 'forgot' : 'real';
+  } else if (arch.courier && activeRule('courier')) {
+    claimName = pick(rng, NAME_POOL);
+    courierReal = hasList && rng() < (m.courierLegit || 0);
+    claimApt = courierReal ? pick(rng, list).apt : falseApt(rng, list);
+    keyState = 'none';
+  } else if (arch.impostor || arch.lostMaybe) {
+    if (hasList) {
+      const lie = pick(rng, ['apt','name','pair']);
+      if (lie === 'apt') { claimApt = falseApt(rng, list); claimName = pick(rng, NAME_POOL); keyState = pick(rng, ['none','fake','forgot']); }
+      else if (lie === 'name') { const e = pick(rng, list); claimApt = e.apt; claimName = pick(rng, NAME_POOL.filter(n => n !== e.name)); keyState = pick(rng, ['none','fake','forgot']); }
+      else { const e = pick(rng, list); claimApt = e.apt; claimName = e.name; keyState = 'fake'; }
+    } else { claimName = pick(rng, NAME_POOL); claimApt = String(ri(rng, 1, 60)); keyState = rng() < .5 ? 'fake' : 'none'; }
+  } else {
+    claimName = pick(rng, NAME_POOL);
+    claimApt = hasList ? pick(rng, list).apt : String(ri(rng, 1, 60));
+    keyState = 'none';
+  }
+
   let hidden = null;
   if (m.hidden && rng() < m.hidden) {
-    const cand = ['leaflet','master'].filter((t) => activeRule(t) && traits.indexOf(t) < 0);
+    const cand = ['leaflet','master'].filter(t => activeRule(t) && traits.indexOf(t) < 0);
     for (const h of cand) {
-      const withH = verdictForV({ truthTraits: traits.concat([h]), arch, livesHere, courierReal });
-      const without = verdictForV({ truthTraits: traits, arch, livesHere, courierReal });
-      if (withH.should !== without.should) { hidden = h; break; }
+      const w = verdictForV({ truthTraits: traits.concat([h]), arch, livesHere, courierReal });
+      const wo = verdictForV({ truthTraits: traits, arch, livesHere, courierReal });
+      if (w.should !== wo.should) { hidden = h; break; }
     }
   }
   const truthTraits = traits.concat(hidden ? [hidden] : []);
   const vv = {
     arch, visibleTraits: traits.slice(), truthTraits, hidden, revealedHidden:false,
-    livesHere, keyState, courierReal, apt,
-    name: pick(rng, arch.names), line: pick(rng, arch.lines),
-    asked:{}, log:[], verified:false, artSeed:(rng() * 1e9) | 0
+    livesHere, keyState, courierReal, claimName, claimApt, nameKnown:false,
+    line: pick(rng, arch.lines),
+    asked:{}, log:[], verified:false, artSeed:(rng()*1e9)|0
   };
   const vd = verdictForV(vv);
   vv.should = vd.should; vv.flex = vd.flex;
@@ -178,11 +197,11 @@ function genVisitor() {
 }
 function questionsFor(v) {
   if (v.arch.solo) return ['cat1','cat2','cat3'];
-  if (v.arch.courier && activeRule('courier')) return ['apt','toWhom'];
+  if (v.arch.courier && activeRule('courier')) return ['name','apt','toWhom'];
   const lvl = cfg().dlg || 1;
-  let q = lvl === 1 ? ['key'] : lvl === 2 ? ['key','who','why'] : ['key','who','why','apt'];
+  let q = lvl === 1 ? ['key'] : lvl === 2 ? ['name','key','who','why'] : ['name','key','who','why','apt'];
   if (lvl >= 4) q = q.concat(['box','badge']);
-  return q.filter((id) => {
+  return q.filter(id => {
     if (id === 'box') return activeRule('courier') || activeRule('leaflet');
     if (id === 'badge') return activeRule('master');
     if (id === 'apt') return residents().length > 0;
@@ -190,55 +209,46 @@ function questionsFor(v) {
   });
 }
 function answerFor(v, qid) {
-  if (qid === 'cat1' || qid === 'cat2' || qid === 'cat3')
-    return { line: pick(S.rng, CAT_ANSWERS), reveal: null };
+  if (qid === 'cat1' || qid === 'cat2' || qid === 'cat3') return { line: pick(S.rng, CAT_ANSWERS), reveal: null };
+  if (qid === 'name') return { line: v.claimName + '.', reveal: null, name: true };
   if (qid === 'toWhom') {
     if (v.arch.courier) {
-      if (v.courierReal) {
-        const r = residents().find((x) => x.apt === v.apt);
-        return { line: 'Для ' + (r ? r.name : 'жильца') + ', в ' + v.apt + '-ю. Всё честно.', reveal: null };
-      }
-      return { line: 'Эээ… для хозяина… в ' + v.apt + '-ю. Откройте уже.', reveal: null };
+      const r = residents().find(x => x.apt === v.claimApt);
+      return { line: 'Для ' + (r ? r.name : 'хозяина') + ', в ' + v.claimApt + '-ю.', reveal: null };
     }
     return { line: 'Какая посылка? Нет у меня посылки.', reveal: null };
   }
-  const T = v.truthTraits, has = (t) => T.indexOf(t) >= 0;
+  const T = v.truthTraits, has = t => T.indexOf(t) >= 0;
   if (qid === 'key') {
-    if (v.hidden === 'key') return { line:'Ох ты ж… вот он, в кармане.', reveal:'key' };
-    if (v.keyState === 'real') return { line:'Вот, гляди, ключ как ключ.', reveal:'key' };
-    if (v.keyState === 'fake') return { line:'Ну вот же… (мутный какой-то).', reveal:'fakekey' };
-    if (v.keyState === 'forgot') return { line:'Забыл ключ, вот те крест. Я из ' + v.apt + '-й.', reveal:null };
-    return { line:'Нет ключа, чего уж врать.', reveal:null };
+    if (v.keyState === 'real') return { line: 'Вот, гляди, ключ как ключ.', reveal: 'key' };
+    if (v.keyState === 'fake') return { line: 'Ну вот же… (мутный какой-то).', reveal: 'fakekey' };
+    if (v.keyState === 'forgot') return { line: 'Забыл ключ, вот те крест.', reveal: null };
+    return { line: 'Нет ключа, чего уж врать.', reveal: null };
   }
   if (qid === 'box') {
-    if (v.hidden === 'leaflet') return { line:'Там… листовки. Не говори домкому!', reveal:'leaflet' };
-    if (v.hidden === 'master') return { line:'Инструмент, по заявке.', reveal:'master' };
-    if (has('courier')) return { line:'Посылки, чего уж. В ' + v.apt + '-ю.', reveal:null };
-    return { line:'Сумка? Авоська, молоко да хлеб.', reveal:null };
+    if (v.hidden === 'leaflet') return { line: 'Там… листовки. Не говори домкому!', reveal: 'leaflet' };
+    if (v.hidden === 'master') return { line: 'Инструмент, по заявке.', reveal: 'master' };
+    if (has('courier')) return { line: 'Посылки, чего уж. В ' + v.claimApt + '-ю.', reveal: null };
+    return { line: 'Сумка? Авоська, молоко да хлеб.', reveal: null };
   }
   if (qid === 'badge') {
-    if (has('master')) return { line:'Вот бейдж. Щиток искрит, пускай.', reveal:null };
-    return { line:'Какой бейдж? Я так, по-соседски…', reveal:null };
+    if (has('master')) return { line: 'Вот бейдж. Щиток искрит, пускай.', reveal: null };
+    return { line: 'Какой бейдж? Я так, по-соседски…', reveal: null };
   }
   if (qid === 'who') {
-    if (v.livesHere) return { line:'Домой, я тут живу, чего ты.', reveal:null };
-    if (v.arch.courier) return { line:'Заказ в ' + v.apt + '-ю, подпишите.', reveal:null };
-    if (v.arch.impostor) return { line:'К ' + pick(S.rng, ['Толику','Люсе','Михалычу']) + ', в ' + v.apt + '-ю.', reveal:null };
-    if (has('bouquet')) return { line:'К Люсе в 12-ю, на чай.', reveal:null };
-    if (has('master')) return { line:'По заявке в 3-ю, труба.', reveal:null };
-    return { line:'Да к соседям я, не шуми.', reveal:null };
+    if (v.livesHere || v.arch.impostor || v.arch.lostMaybe) return { line: pick(S.rng, RESIDENT_CLAIMS), reveal: null };
+    if (v.arch.courier) return { line: 'Заказ в ' + v.claimApt + '-ю, подпишите.', reveal: null };
+    if (has('bouquet')) return { line: 'К Люсе, на чай.', reveal: null };
+    if (has('master')) return { line: 'По заявке, труба.', reveal: null };
+    if (has('child')) return { line: 'Мячик забрать.', reveal: null };
+    return { line: 'Да к соседям я, не шуми.', reveal: null };
   }
   if (qid === 'why') {
-    if (v.arch.impostor) return { line:'Да тут живу я, сто лет! Чего ты…', reveal:null };
-    return { line:'По делу: ' + (v.arch.purpose || 'так') + '.', reveal:null };
+    if (v.livesHere || v.arch.impostor || v.arch.lostMaybe) return { line: 'Домой.', reveal: null };
+    return { line: 'По делу: ' + (v.arch.purpose || 'так') + '.', reveal: null };
   }
-  if (qid === 'apt') {
-    if (v.livesHere) return { line:'В ' + v.apt + '-й, где ж ещё.', reveal:null };
-    if (v.arch.courier) return { line:'В ' + v.apt + '-ю, заказ.', reveal:null };
-    if (v.arch.impostor) return { line:'В ' + v.apt + '-й… а что?', reveal:null };
-    return { line:'Я не живу, я в гости.', reveal:null };
-  }
-  return { line:'…', reveal:null };
+  if (qid === 'apt') return { line: 'В ' + v.claimApt + '-й.', reveal: null };
+  return { line: '…', reveal: null };
 }
 function spawnVisitor() {
   if (S.screen !== 'play' || S.ending) return;
@@ -250,7 +260,7 @@ function spawnVisitor() {
       '<div class="tell' + (v.hidden ? '' : ' gone') + '">?</div>'
     + '<div class="bubble">«' + v.line + '»</div>'
     + '<div class="art">' + personSVG(makeRng(v.artSeed), v.arch, v.visibleTraits) + '</div>'
-    + '<div class="vname">' + v.name + '</div>'
+    + '<div class="vname unknown">???</div>'
     + '<div class="dlg"></div><div class="dlglog"></div>'
     + '<div class="stamp s-allow">ПУСТИТЬ</div><div class="stamp s-deny">НЕ ПУЩАТЬ</div>';
   void card.offsetWidth;
@@ -262,6 +272,8 @@ function spawnVisitor() {
   renderHud(); renderTut();
 }
 function updateArt(v) { const art = $('card').querySelector('.art'); if (art) art.innerHTML = personSVG(makeRng(v.artSeed), v.arch, v.visibleTraits); }
+function updateName(v) { const el = $('card').querySelector('.vname'); if (el && v.nameKnown) { el.textContent = v.claimName; el.classList.remove('unknown'); } }
+
 function updateDialogue(v) {
   const card = $('card');
   const dlg = card.querySelector('.dlg'), log = card.querySelector('.dlglog'), tell = card.querySelector('.tell');
@@ -284,13 +296,14 @@ function ask(qid) {
   if (q.cost > 0 && !S.endless) S.shiftLeft -= q.cost;
   const res = answerFor(v, qid);
   if (q.proof) v.verified = true;
+  if (res.name) v.nameKnown = true;
   if (res.reveal) {
     if (v.visibleTraits.indexOf(res.reveal) < 0) v.visibleTraits.push(res.reveal);
     if (v.hidden === res.reveal) v.revealedHidden = true;
     A.reveal();
   } else A.blip();
   v.log.push(res.line);
-  updateArt(v); updateDialogue(v);
+  updateArt(v); updateName(v); updateDialogue(v);
   haptic('tap');
 }
 function renderTut() {
@@ -317,12 +330,12 @@ function renderHud() {
 }
 function renderShiftTimer() {
   const el = $('shiftTimer');
-  if (S.endless) { el.textContent = '∞'; el.classList.remove('danger', 'warn'); return; }
+  if (S.endless) { el.textContent = '∞'; el.classList.remove('danger','warn'); return; }
   const t = Math.max(0, Math.ceil(S.shiftLeft));
   const m = Math.floor(t/60), s = t%60;
-  el.textContent = m + ':' + String(s).padStart(2, '0');
-  el.classList.toggle('danger', t <= 30);
-  el.classList.toggle('warn', t > 30 && t <= 60);
+  el.textContent = m + ':' + String(s).padStart(2,'0');
+  el.classList.toggle('danger', t <= 10);
+  el.classList.toggle('warn', t > 10 && t <= 20);
 }
 function renderSoundBtn() { const b = $('btnSound'); b.innerHTML = icon(A.on?'sndOn':'sndOff',20); b.classList.toggle('off',!A.on); b.setAttribute('aria-pressed',A.on?'true':'false'); b.title = A.on?'Звук включён':'Звук выключен'; }
 function renderHapticBtn() { const b = $('btnHaptic'); b.innerHTML = icon(H.on?'vibOn':'vibOff',20); b.classList.toggle('off',!H.on); b.setAttribute('aria-pressed',H.on?'true':'false'); b.title = H.on?'Вибрация включена':'Вибрация выключена'; }
@@ -472,7 +485,7 @@ function startDaily() { S.mode='daily'; S.endless=false; S.dailyDate=todayStr();
   $('briefTitle').textContent='ДЕЖУРСТВО ДНЯ'; $('briefTitle').style.color='#c22e7d';
   $('briefSub').textContent=dailyLabel()+' · одинаковые гости у всех игроков';
   renderRules($('briefAllow'), $('briefDeny')); renderResidents();
-  $('briefNote').textContent='«Все правила разом, самозванцы на месте. 3 минуты. Домком.»';
+  $('briefNote').textContent='«Все правила разом, самозванцы на месте. 30 секунд. Домком.»';
   $('briefMeta').innerHTML='<span>'+SHIFT_DURATION+' СЕК</span><span>3 НЕРВА</span><span>МНЕНИЕ '+S.opinion+'/100</span>';
   $('btnStart').textContent='НА ДЕЖУРСТВО'; S.pendingGuide=null; show('brief'); }
 function startEndless() { S.mode='career'; S.endless=true; S.endlessN=0; resetRun(); S.rng = makeRng((Date.now() ^ 0x51ed270b) >>> 0);

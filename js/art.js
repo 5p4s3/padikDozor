@@ -54,8 +54,14 @@ export function personSVG(rng, arch, traits) {
   if (arch.solo) return '<svg viewBox="0 0 220 240">' + catSVG(true, rng) + '</svg>';
   const skin = pick(rng, SKIN), coat = pick(rng, COAT), coatD = shade(coat, .72),
         pants = pick(rng, ['#2c3440','#4a3a2e','#3a4a4d','#54432e']);
-  const hair = pick(rng, HAIR), hat = ri(rng, 0, 7), hatC = pick(rng, HATC),
-        mood = arch.mood || pick(rng, ['smile','flat']);
+  const hair = pick(rng, HAIR), hat = ri(rng, 0, 7), hatC = pick(rng, HATC);
+  const calm = ['smile','flat','grin'];
+  const roll = rng();
+  let mood;
+  if (arch.impostor)       mood = roll < .5  ? 'shifty' : pick(rng, calm);  // половина мошенников «палится»
+  else if (arch.lostMaybe) mood = roll < .3  ? 'shifty' : pick(rng, calm);  // незнакомец — как повезёт
+  else if (arch.lives)     mood = roll < .1  ? 'shifty' : pick(rng, calm);  // жилец редко nervничает
+  else                     mood = roll < .2  ? 'shifty' : pick(rng, calm);  // курьеры/гости/мастера
   const glasses = rng() < .3, stache = rng() < .3 && !arch.kid, beard = rng() < .18 && !arch.kid;
   const kid = !!arch.kid, headK = kid ? 1.14 : 1;
   const has = (t) => traits.indexOf(t) >= 0;

@@ -30,19 +30,22 @@ export const RULES = {
 
 // cost = секунды из общего таймера смены. proof-вопросы дороже.
 export const QUESTIONS = {
-  key:   { label:'Ключ есть?',           proof:true,  cost:4 },
-  who:   { label:'К кому идёте?',        proof:false, cost:2 },
-  why:   { label:'Зачем пришёл?',        proof:false, cost:2 },
-  apt:   { label:'В какую квартиру?',    proof:false, cost:2 },
-  box:   { label:'Что в сумке?',         proof:true,  cost:4 },
-  badge: { label:'Покажи бейдж',         proof:true,  cost:4 },
-  toWhom:{ label:'Кому посылка?',        proof:false, cost:2 },
+  name:  { label:'Как звать тебя?',        proof:false, cost:1 },
+  key:   { label:'Ключ есть?',             proof:true,  cost:2 },
+  who:   { label:'К кому идёте?',          proof:false, cost:1 },
+  why:   { label:'Зачем пришёл?',          proof:false, cost:1 },
+  apt:   { label:'В какую квартиру?',      proof:false, cost:1 },
+  box:   { label:'Что в сумке?',           proof:true,  cost:2 },
+  badge: { label:'Покажи бейдж',           proof:true,  cost:2 },
+  toWhom:{ label:'Кому посылка?',          proof:false, cost:1 },
   cat1:  { label:'Ухты, {name}, много мышек наловил?', proof:false, cost:0 },
   cat2:  { label:'{name}, ты опять через окно лазил?', proof:false, cost:0 },
   cat3:  { label:'Мур-мур, {name}, сметанки тебе?',    proof:false, cost:0 }
 };
 
 export const CAT_ANSWERS = ['Мррр…','Мяу. (довольно)','*мурлычет и трётся о дверцу*','Мя-я-яу…','*щурится и молчит*','Пррр… (да, конечно)'];
+export const NAME_POOL = ['Геннадий','Люся','Михалыч','Толик','Валентина','Тамара','Игорь','Настя','Роман','Женя','Даня','Варя','Олег','Даша','Марина','Кирилл','Алина','Пётр','Вован','Сева','Стас','Артём','Соня','Тимур','Виталик','Нина','Зоя','Аркадий','Люба','Гриша'];
+export const RESIDENT_CLAIMS = ['Домой, я тут живу, чего ты.','К себе иду, открывай.','Я здешний, сто лет тут.','Домой хочу, устала с работы.','Я тут живу, не узнала?'];
 
 export const GUIDES = {
   g1: { title:'БАБА ЗИНА ПОДСКАЗЫВАЕТ', lines:[
@@ -64,9 +67,9 @@ const RES6 = RES4.concat([{apt:'21',name:'Тамара'}]);
 export const DAILY_RESIDENTS = RES6;
 
 export const DAYS = [
-  { title:'ПЕРВАЯ ВАХТА', rules:['resident'], extra:0, dlg:1, residents:[], guide:null, mod:{},
+  { title:'ПЕРВАЯ ВАХТА', rules:['resident'], extra:0, dlg:1, residents:[], guide:null, mod:{lostResident:.35},
     note:'«Спроси «ключ есть?». Показал настоящий — пускай. Признался что нет — гони. Домком.»' },
-  { title:'СЛОВА И ГЛАЗА', rules:['resident','cat'], extra:.15, dlg:2, residents:[], guide:'g1', mod:{},
+  { title:'СЛОВА И ГЛАЗА', rules:['resident','cat'], extra:.15, dlg:2, residents:[], guide:'g1', mod:{lostResident:.3},
     note:'«Котов пускать всегда. Остальных читай глазами и словами. Домком.»' },
   { title:'КУРЬЕРСКИЙ ВОПРОС', rules:['resident','cat','courier','guitar'], extra:.3, dlg:3, residents:RES3, guide:'g2', mod:{courierLegit:.5, forgot:.3, lostResident:.25},
     note:'«Держи список своих. Курьера в квартиру из списка можешь пустить, прочим — дверь. Домком.»' },
@@ -110,10 +113,10 @@ export const ARCH = [
     names:['Барсик','Рыжий','Мурзик'],
     lines:['Мрр. Я тут живу.','Мяу. (Открой, человек)','*мурлыканье повышенного тона*'] },
   { id:'lost', w:3.5, need:[], base:[], extraPool:[], mood:'shifty', purpose:'не пойми', lostMaybe:true,
-    names:['Незнакомец','Прохожий','Кто-то в пиджаке','Тётка из 12-й?'],
+    names:names:['Незнакомец','Прохожий','Кто-то в пиджаке'],,
     lines:['Мне только спросить!','Я на секундочку.','Да тут живу я, не узнала?','Я к вашему… эээ… соседу.'] },
   { id:'impostor', w:3, need:[], base:[], extraPool:[], mood:'shifty', purpose:'влиться', impostor:true,
-    names:['Тип в кепке','Женщина с сумкой','Мужчина «из 40-й»'],
+    names:['Тип в кепке','Женщина с сумкой','Мужчина в шляпе'],
     lines:['Я тут живу, чего ты…','Открой, своя я!','Сто лет тут живу, не узнала?'] }
 ];
 
