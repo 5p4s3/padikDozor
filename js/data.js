@@ -30,14 +30,14 @@ export const RULES = {
 
 // cost = секунды из общего таймера смены. proof-вопросы дороже.
 export const QUESTIONS = {
-  name:  { label:'Как звать тебя?',        proof:false, cost:1 },
-  key:   { label:'Ключ есть?',             proof:true,  cost:2 },
-  who:   { label:'К кому идёте?',          proof:false, cost:1 },
-  why:   { label:'Зачем пришёл?',          proof:false, cost:1 },
-  apt:   { label:'В какую квартиру?',      proof:false, cost:1 },
-  box:   { label:'Что в сумке?',           proof:true,  cost:2 },
-  badge: { label:'Покажи бейдж',           proof:true,  cost:2 },
-  toWhom:{ label:'Кому посылка?',          proof:false, cost:1 },
+  name:  { label:'Как звать тебя?',        proof:false, cost:3 },
+  key:   { label:'Ключ есть?',             proof:true,  cost:5 },
+  who:   { label:'К кому идёте?',          proof:false, cost:3 },
+  why:   { label:'Зачем пришёл?',          proof:false, cost:3 },
+  apt:   { label:'В какую квартиру?',      proof:false, cost:4 },
+  box:   { label:'Что в сумке?',           proof:true,  cost:5 },
+  badge: { label:'Покажи бейдж',           proof:true,  cost:5 },
+  toWhom:{ label:'Кому посылка?',          proof:false, cost:4 },
   cat1:  { label:'Ухты, {name}, много мышек наловил?', proof:false, cost:0 },
   cat2:  { label:'{name}, ты опять через окно лазил?', proof:false, cost:0 },
   cat3:  { label:'Мур-мур, {name}, сметанки тебе?',    proof:false, cost:0 }
@@ -113,7 +113,7 @@ export const ARCH = [
     names:['Барсик','Рыжий','Мурзик'],
     lines:['Мрр. Я тут живу.','Мяу. (Открой, человек)','*мурлыканье повышенного тона*'] },
   { id:'lost', w:3.5, need:[], base:[], extraPool:[], mood:'shifty', purpose:'не пойми', lostMaybe:true,
-    names:names:['Незнакомец','Прохожий','Кто-то в пиджаке'],,
+    names:['Незнакомец','Прохожий','Кто-то в пиджаке'],
     lines:['Мне только спросить!','Я на секундочку.','Да тут живу я, не узнала?','Я к вашему… эээ… соседу.'] },
   { id:'impostor', w:3, need:[], base:[], extraPool:[], mood:'shifty', purpose:'влиться', impostor:true,
     names:['Тип в кепке','Женщина с сумкой','Мужчина в шляпе'],
